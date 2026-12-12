@@ -1,0 +1,157 @@
+# AGENTS.md
+
+## 1. Project Context
+
+This project implements a custom Neo-inspired keyboard firmware for the Keychron V6 Max ISO Encoder using the E1 host keyboard layout.
+
+- Hardware: Keychron V6 Max ISO Encoder
+- Upstream firmware: Keychron QMK fork
+- Upstream branch: `2025q3`
+- Base commit: `57e682caa0a821e6de1b589e6f983f266151ab02`
+- Base tag: `neo-e1-base`
+- Development branch: `neo-e1`
+- Development environment: Ubuntu 24.04 LTS on WSL2
+
+These instructions govern downstream project development. Apply upstream submission rules when preparing upstream contributions.
+
+## 2. Architectural Principles
+
+### QMK-native first
+
+- Prefer existing QMK features over custom implementations.
+- Inspect existing QMK and Keychron functionality before introducing new logic.
+- Check the full behaviour of native features, including timing, overlapping presses, release order and modifier interactions. Avoid duplicating existing functionality.
+- Justify custom implementations when native functionality is insufficient.
+
+### E1-native first
+
+- Prefer native E1 key combinations and dead keys over firmware-side character generation.
+- Avoid operating-system-specific workarounds wherever possible.
+- Do not require additional host-side software beyond the E1 keyboard layout.
+- Document any limitations or deviations from the functional specification.
+
+### Minimal invasiveness
+
+- Keep project-specific code within the dedicated `neo_e1` keymap whenever possible.
+- Preserve the `default` and `keychron` keymaps unchanged. Use `keychron` as the reference implementation.
+- Avoid unrelated refactoring, formatting changes and dependency updates.
+- Preserve the ability to incorporate future upstream changes.
+
+## 3. Hardware and Manufacturer Features
+
+- Preserve USB, Bluetooth, 2.4 GHz, rotary encoder, RGB, battery and power management, VIA, bootloader and recovery functionality. Evaluate dependencies before proposing any change.
+- Before introducing a custom layer architecture, evaluate layer indices, physical switches, manufacturer keycodes, encoder mappings, VIA and persistent storage together.
+- Preserve QMK and Keychron event processing. Consume only intended events and preserve key-release and modifier semantics.
+- Protect existing EEPROM data, including VIA mappings, macros and persistent manufacturer settings. Check for resets or storage layout changes before deployment.
+- Preserve hardware debounce behaviour. Evaluate tap-hold timing separately.
+
+## 4. Code Quality
+
+- Prefer simple, readable and maintainable solutions.
+- Follow the [QMK C coding conventions](docs/coding_conventions_c.md).
+- Avoid blocking delays. Account for interrupted sequences, transport changes, suspend and wake when managing state.
+- Use descriptive names for custom keycodes, layers and functions.
+- Avoid unnecessary abstractions and premature optimization.
+- Avoid unexplained magic numbers.
+- Comment non-obvious behaviour and technical decisions rather than obvious code.
+- Keep documentation consistent with implementation.
+
+## 5. Testing and Validation
+
+Every functional change should be validated using appropriate tests.
+
+- Before building or testing, check for side effects such as automatic submodule synchronization. Never silently initialize, synchronize, update or replace dependencies or submodules.
+- Compile the firmware after implementation changes.
+- Use QMK testing facilities where applicable. Isolated project-specific tests may live outside the keymap when QMK test discovery or integration requires it.
+- Add automated tests for custom logic whenever practical.
+- Design custom logic to be testable independently of physical hardware where practical.
+- Investigate interactive firmware testing without flashing the physical keyboard.
+- Distinguish between successful compilation, automated testing and hardware validation.
+- Verify and report firmware behaviour, HID output and host-side E1 character generation separately.
+- Never claim that hardware behaviour has been verified unless it has actually been tested.
+
+Reference firmware build:
+
+```bash
+make keychron/v6_max/iso_encoder:keychron
+```
+
+Custom firmware build, once the dedicated keymap exists:
+
+```bash
+make keychron/v6_max/iso_encoder:neo_e1
+```
+
+Before the first hardware deployment, address recovery separately for each of the following:
+
+- Back up the installed custom firmware or obtain explicit agreement on a suitable firmware recovery strategy.
+- Establish how to preserve and restore persistent configuration independently of the firmware image.
+
+## 6. Development Workflow
+
+For each implementation task:
+
+1. Inspect the relevant existing implementation.
+2. Identify applicable native QMK and E1 functionality.
+3. Identify uncertainties, dependencies and potential side effects.
+4. Obtain all required approvals.
+5. Implement the smallest coherent change.
+6. Compile and perform appropriate tests.
+7. Summarize the changes, test results and remaining limitations.
+
+Do not implement unrelated functionality without being asked.
+
+## 7. Git Strategy
+
+- Keep changes small, coherent and reviewable.
+- Preserve the original upstream history and base tag.
+- Do not modify upstream references without explicit approval.
+- Do not commit generated firmware binaries or build artifacts.
+- Do not create commits, push changes or rewrite Git history without explicit approval.
+- Record the initial working-tree state and never discard user changes. Distinguish known user edits and expected task changes from unexpected changes. Report unexpected changes before proceeding.
+
+## 8. Decision-Making and Communication
+
+Routine implementation decisions may be made autonomously within the approved architecture and functional requirements.
+
+Resolve conflicts in descending order of precedence. This order never waives an explicit approval requirement.
+
+1. Explicit user instructions and approval requirements
+2. Preservation of user data and recoverability
+3. Approved functional requirements
+4. Manufacturer functionality except where changes are approved
+5. Architectural preferences
+6. Implementation and style preferences
+
+Explicit approval is required for:
+
+- Significant architectural or functional decisions
+- Deviations from `NEO-E1.md`
+- Changes to manufacturer functionality
+- Changes to QMK core, hardware-specific code or shared build and test infrastructure
+- Introduction of external dependencies
+- Changes to debounce behaviour
+- Destructive operations
+- Each individual firmware flash. Never flash automatically.
+
+When reporting completed work, include:
+
+- A summary of changes
+- Relevant technical decisions
+- Modified files
+- Compilation and test results
+- Known limitations and unresolved questions
+
+Be transparent about assumptions, uncertainty and incomplete validation.
+
+## 9. Functional Specification
+
+`NEO-E1.md` is the authoritative functional specification for this project.
+
+Repository analysis and preparation may proceed while the specification is missing or incomplete. Ask for clarification before implementing unspecified or ambiguous behaviour. Never invent requirements.
+
+Do not silently resolve conflicts between the specification and the implementation.
+
+If a requirement cannot be implemented using the approved architecture, explain the limitation and propose alternatives before proceeding.
+
+Do not change functional requirements merely to simplify implementation.
