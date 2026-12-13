@@ -1,0 +1,3 @@
+# Preserve snapshot bytes regardless of the repository's text and EOL defaults.
+neo2/** -text !eol
+e1-windows/** -text !eol
