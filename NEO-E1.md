@@ -1,0 +1,191 @@
+# NEO-E1 Functional Specification
+
+## 1. Project Goals
+
+The firmware shall provide a Neo2 typing experience on the Keychron V6 Max ISO Encoder without requiring additional host-side software beyond the selected host keyboard layout.
+
+The primary goal is to reproduce the official Neo2 standard as faithfully and completely as technically possible using the native Windows E1 keyboard layout.
+
+The firmware shall remain maintainable, testable and compatible with future QMK updates wherever practical.
+
+## 2. Operating Modes
+
+### 2.1 NEO-E1
+
+- Primary operating mode.
+- Selected using the Windows position of the physical operating-system switch.
+- Requires the E1 host keyboard layout.
+- Provides all six logical Neo2 layers, subject to explicitly approved deviations.
+- Prefer native E1 key combinations and dead keys.
+
+### 2.2 NEO-DE
+
+- Compatibility operating mode.
+- Selected using the Mac position of the physical operating-system switch.
+- Requires the standard German keyboard layout on the host.
+- Initially based on the user's existing custom NEO-DE firmware.
+- Provides four functional Neo layers.
+- Reserves two additional logical layers for potential future use.
+- Reuse the existing implementation wherever practical.
+- Preserve its existing typing behaviour.
+- Limit future changes to bug fixes and necessary compatibility adjustments.
+- Feature parity with NEO-E1 is explicitly not required.
+- Integrate NEO-DE after establishing a functional NEO-E1 implementation.
+
+### 2.3 Operating System Support
+
+Windows is the primary supported operating system.
+
+Dedicated macOS support is currently out of scope. Future macOS support may require refactoring the firmware and its layer architecture.
+
+## 3. Neo2 Standard
+
+The official Neo2 standard is the authoritative functional reference for:
+
+- Character assignments.
+- Logical layers.
+- Modifier semantics.
+- Dead keys.
+- Composition behaviour.
+- Navigation and editing functions.
+- Numeric keypad behaviour.
+- Layer locking.
+- Other typing behaviour defined by the standard.
+
+Unambiguous behaviour defined by the official Neo2 standard does not require separate approval or duplication in this specification.
+
+The existing NEO-DE implementation is not a functional reference for NEO-E1.
+
+## 4. E1 Reference Implementation
+
+The native E1 keyboard layout integrated into Microsoft Windows is the authoritative host-layout reference.
+
+Separately installed E1 drivers are secondary compatibility targets.
+
+Differences between E1 implementations shall be documented.
+
+Compatibility with legacy E1 drivers must not compromise correctness under the native Windows E1 layout.
+
+Driver-specific workarounds require explicit user approval.
+
+## 5. Logical Layer Model
+
+NEO-E1 shall implement the following logical Neo2 layers:
+
+| Layer | Activation |
+|---|---|
+| 1 | No Neo modifier |
+| 2 | Shift |
+| 3 | Mod3 |
+| 4 | Mod4 |
+| 5 | Shift + Mod3 |
+| 6 | Mod3 + Mod4 |
+
+Additional modifier combinations, pseudo-layers and locking behaviour shall follow the official Neo2 standard.
+
+Each operating mode shall conceptually accommodate six logical Neo layers.
+
+Logical Neo layers must not be assumed to correspond directly to physical QMK layers.
+
+The actual QMK layer allocation, shared layers, modifier handling and VIA integration remain subject to a separate architectural evaluation.
+
+## 6. Implementation Priorities
+
+The implementation shall follow these priorities:
+
+1. Reproduce the official Neo2 behaviour.
+2. Prefer native E1 character assignments, key combinations and dead keys.
+3. Prefer native QMK functionality.
+4. Introduce custom firmware logic only where necessary.
+5. Where faithful reproduction is technically infeasible, evaluate alternative behaviour and obtain explicit user approval.
+
+Implementation convenience alone is not sufficient justification for deviating from Neo2.
+
+## 7. Manufacturer Functionality
+
+Existing manufacturer functionality shall be preserved unless explicitly agreed otherwise.
+
+This includes:
+
+- USB connectivity.
+- Bluetooth connectivity.
+- 2.4 GHz wireless connectivity.
+- Rotary encoder functionality.
+- RGB lighting.
+- Power management.
+- Persistent configuration.
+- VIA and Keychron Launcher functionality.
+- Bootloader access and recovery mechanisms.
+
+The physical operating-system switch is intentionally repurposed as described in Section 2.
+
+Any additional conflicts between Neo2 behaviour and manufacturer functionality shall be identified and resolved explicitly.
+
+## 8. Deviations from Neo2
+
+Every intentional functional deviation from the official Neo2 standard requires explicit user approval.
+
+Each approved deviation shall document:
+
+- Original Neo2 behaviour.
+- Technical limitation.
+- Considered alternatives.
+- Approved replacement behaviour.
+- Rationale.
+
+No additional deviations have been approved at the time of writing.
+
+Potential limitations, including unsupported dead-key and composition behaviour, shall be investigated during the feasibility analysis.
+
+## 9. Keycap Design
+
+The keycap design shall reflect the approved functional specification.
+
+The keycap design must not determine firmware behaviour where that behaviour conflicts with the official Neo2 standard.
+
+Final character assignments and intentional deviations shall be established before finalizing the custom keycap design.
+
+## 10. Verification and Acceptance
+
+The implementation shall be verified against the official Neo2 standard and the native Windows E1 host layout.
+
+Verification shall distinguish between:
+
+- Firmware-internal behaviour.
+- Generated HID key events.
+- Resulting host-side characters and actions.
+- Physical keyboard and wireless behaviour.
+
+Automated tests shall be used wherever practical.
+
+Interactive testing and physical hardware validation shall complement automated tests.
+
+The finished firmware, functional specification and tests shall be sufficient for future maintenance without requiring the original analysis snapshots.
+
+Reference snapshots must not become build or runtime dependencies.
+
+## 11. Reference Material
+
+Reference sources, provenance, licensing information and integrity checks are documented in `references/README.md`.
+
+The official Neo2 specification defines the expected behaviour.
+
+The XKB implementation provides supplementary machine-readable Neo2 reference data.
+
+The Windows E1 exports provide supplementary data for evaluating native E1 output capabilities.
+
+Reference snapshots are development and analysis material, not firmware dependencies.
+
+## 12. Outstanding Decisions
+
+The following topics remain open pending feasibility analysis or architectural evaluation:
+
+- Neo2-to-E1 character and action mapping.
+- Dead-key and composition feasibility.
+- Modifier and shortcut implementation.
+- Physical QMK layer architecture.
+- VIA integration and persistent configuration.
+- Interactive firmware testing.
+- Approved deviations from the Neo2 standard.
+
+Development guidelines and approval requirements are defined in `AGENTS.md`.
