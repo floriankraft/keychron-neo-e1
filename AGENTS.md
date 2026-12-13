@@ -155,3 +155,9 @@ Do not silently resolve conflicts between the specification and the implementati
 If a requirement cannot be implemented using the approved architecture, explain the limitation and propose alternatives before proceeding.
 
 Do not change functional requirements merely to simplify implementation.
+
+## 10. Reference Snapshots
+
+Use reference snapshots only for temporary development analysis. Keep firmware builds and runtime independent of them. The finished firmware, functional specification and tests must suffice for maintenance.
+
+Fresh clones intentionally omit some snapshots. If a task needs a missing file, consult the README in its reference directory and ask the user to provide it. Never silently substitute versions or force-add ignored files.

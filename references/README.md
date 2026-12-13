@@ -1,5 +1,14 @@
 # Neo-E1 reference snapshots
 
+Snapshots are temporary development material. Firmware builds and runtime must
+remain independent of them. The finished firmware, functional specification and
+tests must suffice for maintenance.
+
+Fresh clones intentionally omit five files with unresolved redistribution
+permissions. Only request them for analysis that needs them. See the
+[Neo2](neo2/README.md) and [Windows E1](e1-windows/README.md) guides for
+sources and expected hashes.
+
 Use the Neo specification to determine intended behaviour. Use implementation
 references to interpret or cross-check it, and exported tables to predict host
 output. Record disagreements for review before changing expectations. The
@@ -79,7 +88,7 @@ version. Verify the installed DLL version and SHA256 separately before runtime v
 | `kbdgre1.klc` | Supplementary cross-check and DLL provenance. UTF-16LE with BOM, KLC version 1.0, locale `de-DE`, 50 layout rows and six shift states (0, 1, 2, 3, 6, 7). |
 
 The KLC carries “© Microsoft Corporation. All rights reserved.” Redistribution
-permissions for all three exports remain unverified. Keep the entire directory local.
+permissions for all three exports remain unverified. Keep the three exports local.
 
 ### Structural validation
 
