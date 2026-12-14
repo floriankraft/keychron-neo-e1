@@ -4,7 +4,7 @@
 
 The firmware shall provide a Neo2 typing experience on the Keychron V6 Max ISO Encoder without requiring additional host-side software beyond the selected host keyboard layout.
 
-The primary goal is to reproduce the official Neo2 standard as faithfully and completely as technically possible using the native Windows E1 keyboard layout.
+NEO-E1 shall reproduce Neo2 as faithfully as the native Windows E1 layout permits while keeping the firmware simple (KISS). Avoid unnecessary firmware complexity in pursuit of exact Neo2 behaviour.
 
 The firmware shall remain maintainable, testable and compatible with future QMK updates wherever practical.
 
@@ -16,7 +16,7 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Windows position of the physical operating-system switch.
 - Requires the E1 host keyboard layout.
 - Provides all six logical Neo2 layers, subject to explicitly approved deviations.
-- Prefer native E1 key combinations and dead keys.
+- Use native E1 output and composition as defined in Section 6.
 
 ### 2.2 NEO-DE
 
@@ -52,7 +52,7 @@ The official Neo2 standard is the authoritative functional reference for:
 - Layer locking.
 - Other typing behaviour defined by the standard.
 
-Unambiguous behaviour defined by the official Neo2 standard does not require separate approval or duplication in this specification.
+Unambiguous Neo2 behaviour applies without separate approval or duplication unless this specification defines a limitation or an approved deviation. For dead keys, Neo2 defines the intended function and native Windows E1 determines how the assigned function composes.
 
 The existing NEO-DE implementation is not a functional reference for NEO-E1.
 
@@ -91,15 +91,17 @@ The actual QMK layer allocation, shared layers, modifier handling and VIA integr
 
 ## 6. Implementation Priorities
 
-The implementation shall follow these priorities:
+Prefer standard QMK mechanisms for layers, modifiers and other keyboard functions. Keep custom logic to the minimum needed to meet the approved requirements.
 
-1. Reproduce the official Neo2 behaviour.
-2. Prefer native E1 character assignments, key combinations and dead keys.
-3. Prefer native QMK functionality.
-4. Introduce custom firmware logic only where necessary.
-5. Where faithful reproduction is technically infeasible, evaluate alternative behaviour and obtain explicit user approval.
+### 6.1 Individual character output
 
-Implementation convenience alone is not sufficient justification for deviating from Neo2.
+Prefer a direct native E1 key combination. The firmware may also send a fixed sequence of native E1 keystrokes to produce an individual character, including a dead key followed by a predetermined input. Do not emulate characters unavailable through native E1 sequences.
+
+### 6.2 Interactive dead keys
+
+Activate the native E1 dead-key function and let Windows E1 interpret subsequent input using its original composition semantics. Differences between the E1 and Neo2 composition repertoires are an accepted architectural limitation.
+
+Do not implement firmware-managed dead-key state, a custom composition engine, composition lookup tables or XCompose emulation.
 
 ## 7. Manufacturer Functionality
 
@@ -123,31 +125,31 @@ Any additional conflicts between Neo2 behaviour and manufacturer functionality s
 
 ## 8. Deviations from Neo2
 
-Every intentional functional deviation from the official Neo2 standard requires explicit user approval.
+Document intentional differences from Neo2. The native composition limitation in Section 6.2 is approved generally. Differences inherent in the native dead-key repertoire require no separate approval for each composition.
 
-Each approved deviation shall document:
+If no suitable native E1 equivalent exists, either leave the assignment unused or propose an alternative native E1 character or function. Every individual replacement requires explicit user approval. Leaving a specified Neo2 assignment unused also remains subject to the existing approval requirement for intentional deviations.
+
+All other intentional functional deviations from Neo2 require explicit user approval.
+
+For each individual deviation, document the following.
 
 - Original Neo2 behaviour.
 - Technical limitation.
 - Considered alternatives.
-- Approved replacement behaviour.
+- Approved behaviour, including any unused assignment.
 - Rationale.
 
-No additional deviations have been approved at the time of writing.
-
-Potential limitations, including unsupported dead-key and composition behaviour, shall be investigated during the feasibility analysis.
+No individual replacements or omissions have been approved.
 
 ## 9. Keycap Design
 
-The keycap design shall reflect the approved functional specification.
-
-The keycap design must not determine firmware behaviour where that behaviour conflicts with the official Neo2 standard.
+The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
 
 Final character assignments and intentional deviations shall be established before finalizing the custom keycap design.
 
 ## 10. Verification and Acceptance
 
-The implementation shall be verified against the official Neo2 standard and the native Windows E1 host layout.
+Verify the implementation against Neo2 subject to the limitations and approved deviations in this specification. Verify fixed sequences against the intended character output and interactive dead keys against native Windows E1 composition behaviour.
 
 Verification shall distinguish between:
 
@@ -168,7 +170,7 @@ Reference snapshots must not become build or runtime dependencies.
 
 Reference sources, provenance, licensing information and integrity checks are documented in `references/README.md`.
 
-The official Neo2 specification defines the expected behaviour.
+The official Neo2 specification is the functional reference as described in Section 3.
 
 The XKB implementation provides supplementary machine-readable Neo2 reference data.
 
@@ -181,11 +183,11 @@ Reference snapshots are development and analysis material, not firmware dependen
 The following topics remain open pending feasibility analysis or architectural evaluation:
 
 - Neo2-to-E1 character and action mapping.
-- Dead-key and composition feasibility.
+- Selection and validation of suitable native E1 dead-key functions.
 - Modifier and shortcut implementation.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
-- Approved deviations from the Neo2 standard.
+- Individual replacements, unused assignments and other proposed deviations from Neo2.
 
 Development guidelines and approval requirements are defined in `AGENTS.md`.

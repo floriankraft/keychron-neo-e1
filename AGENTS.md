@@ -25,7 +25,8 @@ These instructions govern downstream project development. Apply upstream submiss
 
 ### E1-native first
 
-- Prefer native E1 key combinations and dead keys over firmware-side character generation.
+- For NEO-E1, prefer direct native E1 combinations. Fixed native E1 keystroke sequences for individual characters are permitted. Do not emulate unavailable characters.
+- Leave interactive dead-key state and composition to Windows E1. Accept its native repertoire as defined in `NEO-E1.md` Section 6.2. Do not implement composition engines, composition lookup tables or XCompose emulation in firmware.
 - Avoid operating-system-specific workarounds wherever possible.
 - Do not require additional host-side software beyond the E1 keyboard layout.
 - Document any limitations or deviations from the functional specification.
@@ -127,6 +128,7 @@ Explicit approval is required for:
 
 - Significant architectural or functional decisions
 - Deviations from `NEO-E1.md`
+- Individual replacements or omissions of Neo2 assignments under Section 8 of `NEO-E1.md`
 - Changes to manufacturer functionality
 - Changes to QMK core, hardware-specific code or shared build and test infrastructure
 - Introduction of external dependencies
