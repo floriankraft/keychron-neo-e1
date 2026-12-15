@@ -103,6 +103,21 @@ Activate the native E1 dead-key function and let Windows E1 interpret subsequent
 
 Do not implement firmware-managed dead-key state, a custom composition engine, composition lookup tables or XCompose emulation.
 
+### 6.3 Approved native E1 dead-key assignments
+
+T1 is immediately left of `1`, T2 is two keys right of `0`, and T3 is immediately right of Neo2 `ß`. The table gives the native E1 activation to send for each Neo position and layer. All activation combinations use German QWERTZ physical key positions. The `´` key is immediately right of German QWERTZ `ß`.
+
+| Neo layer | T1 | T2 | T3 |
+|---|---|---|---|
+| 1 | Circumflex (`^`) | Grave (`Shift+´`) | Acute (`´`) |
+| 2 | Caron (`AltGr+T`) | Cedilla (`AltGr+J`) | Tilde (`AltGr+I`) |
+| 3 | Extra selector (`AltGr+F`) | Ring above (`AltGr+O`) | Stroke (`AltGr+Ä`) |
+| 4 | Dot above (`AltGr+´`) | Diaeresis (`AltGr+Z`) | Double acute (`AltGr+R`) |
+| 5 | E1 Hook (`AltGr+Ü`) | Comma below (`AltGr+K`) | Ogonek (`AltGr+L`) |
+| 6 | Dot below (`AltGr+Ö`) | Macron (`AltGr+W`) | Breve (`AltGr+U`) |
+
+All 18 assignments use the native E1 semantics in Section 6.2, including spacing variants, repeated activation and chained composition. Section 8 records the four approved changes of function.
+
 ## 7. Manufacturer Functionality
 
 Existing manufacturer functionality shall be preserved unless explicitly agreed otherwise.
@@ -139,13 +154,24 @@ For each individual deviation, document the following.
 - Approved behaviour, including any unused assignment.
 - Rationale.
 
-No individual replacements or omissions have been approved.
+### 8.1 Approved dead-key replacements
+
+| Position | Original Neo2 function | Native limitation and alternatives considered | Approved function and rationale |
+|---|---|---|---|
+| T1, layer 3 | Rotation | E1 lacks general rotation. Comma below reverses prime and double prime only. | Extra selector provides broad access to symbols, fractions, typography and letters such as `ł` and `ø`. |
+| T1, layer 5 | Hook | Neo2 hook transformations are spread across several E1 functions. Breve and Comma below each cover only a small subset. | E1 Hook retains `o → ơ` and `u → ư` and adds Greek character selection. |
+| T2, layer 5 | Spiritus asper (Greek rough breathing) | E1 Hook can emit the combining rough breathing mark but cannot reproduce the Neo2 breathing function. | Comma below provides Romanian `ș` and `ț`, phonetic symbols and additional combining marks. |
+| T3, layer 5 | Spiritus lenis (Greek smooth breathing) and Vietnamese tone hook | The previously considered Vietnamese tone hook (`AltGr+P`) covers the Latin tone function only. | Ogonek supersedes that proposal and restores access to vowels such as `ą` and `ę` that Neo2 provides through Cedilla and native E1 Cedilla lacks. |
 
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
 
 Final character assignments and intentional deviations shall be established before finalizing the custom keycap design.
+
+Visually distinguish dead keys that provide significant additional character selection. Explore dedicated symbols for the Extra selector, Greek character selection, phonetic character selection and other relevant functions. Also explore showing selected useful dead-key transformations directly on the corresponding character keycaps.
+
+Keep legends readable and avoid excessive visual complexity. Any colours used for additional functions shall be distinguishable from the existing layer colours. Final symbols, colours and supplementary legends remain undecided.
 
 ## 10. Verification and Acceptance
 
@@ -182,12 +208,12 @@ Reference snapshots are development and analysis material, not firmware dependen
 
 The following topics remain open pending feasibility analysis or architectural evaluation:
 
-- Neo2-to-E1 character and action mapping.
-- Selection and validation of suitable native E1 dead-key functions.
+- Remaining Neo2-to-E1 character and action mappings.
+- Practical validation of the approved dead-key assignments on native Windows E1.
 - Modifier and shortcut implementation.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
-- Individual replacements, unused assignments and other proposed deviations from Neo2.
+- Further replacements, unused assignments and other proposed deviations from Neo2.
 
 Development guidelines and approval requirements are defined in `AGENTS.md`.
