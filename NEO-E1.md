@@ -16,6 +16,7 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Windows position of the physical operating-system switch.
 - Requires the E1 host keyboard layout.
 - Provides all six logical Neo2 layers, subject to explicitly approved deviations.
+- Basic numeric keypad functionality remains in scope. Extended functionality on the separate numeric keypad is deferred until the main keyboard reaches a functional milestone. This deferral does not affect the main keyboard's layer 4 keypad functions.
 - Use native E1 output and composition as defined in Section 6.
 
 ### 2.2 NEO-DE
@@ -163,11 +164,35 @@ For each individual deviation, document the following.
 | T2, layer 5 | Spiritus asper (Greek rough breathing) | E1 Hook can emit the combining rough breathing mark but cannot reproduce the Neo2 breathing function. | Comma below provides Romanian `ș` and `ț`, phonetic symbols and additional combining marks. |
 | T3, layer 5 | Spiritus lenis (Greek smooth breathing) and Vietnamese tone hook | The previously considered Vietnamese tone hook (`AltGr+P`) covers the Latin tone function only. | Ogonek supersedes that proposal and restores access to vowels such as `ą` and `ę` that Neo2 provides through Cedilla and native E1 Cedilla lacks. |
 
+### 8.2 Approved main keyboard character assignments
+
+The Windows E1 reference exports provide no native sequence for the eight original characters below. Layer 5 on Neo `ü` is an extension of an unassigned position. The official Neo2 diagram leaves it blank and XKB selects `NoSymbol` for `AB01` with Shift + Mod3.
+
+| Neo layer | Neo key | Original Neo2 | NEO-E1 | Unicode | Native E1 sequence |
+|---|---|---|---|---|---|
+| 2 | 3 | ℓ | ‰ | U+2030 | `AltGr+F → 5` |
+| 5 | 7 | ϰ | ± | U+00B1 | `AltGr+F → +` |
+| 5 | q | ϕ | ≡ | U+2261 | `AltGr+W → Shift+0` |
+| 5 | ü | Unassigned | ≤ | U+2264 | `AltGr+F → <` |
+| 5 | ö | ϵ | ≥ | U+2265 | `AltGr+F → Shift+<` |
+| 5 | Comma | ϱ | ≠ | U+2260 | `AltGr+F → ß` |
+| 5 | Period | ϑ | ≈ | U+2248 | `AltGr+I → AltGr+Plus` |
+| 6 | ß | ∘ | ∑ | U+2211 | `AltGr+F → Shift+S` |
+| 6 | Period | ↦ | ∏ | U+220F | `AltGr+O → P` |
+
+All sequences use German QWERTZ physical positions. Both `+` and `Plus` mean the key immediately right of `Ü`. The `<` key is between left Shift and `Y`. The arrow separates strokes. Apply only the modifiers shown for each stroke.
+
+All nine assignments follow the KISS principle in Section 6.1 by using fixed two-stroke native E1 sequences. The design accepts overlap with extended keypad assignments.
+
+- Layer 2 adds the per mille sign for numerical and typographical use. It was preferred over fractions and copyright symbols.
+- Layer 5 adds plus-minus, comparisons and relations alongside the existing Greek letters. The ordinary Greek counterparts of the five unavailable variants already have dedicated keys.
+- Layer 6 adds dedicated summation and product operators alongside Greek `Σ` and `Π`, which Neo2 also uses for these mathematical purposes.
+
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
 
-Final character assignments and intentional deviations shall be established before finalizing the custom keycap design.
+Final character assignments and intentional deviations shall be established before finalizing the custom keycap design. The final legends shall show all nine approved characters from Section 8.2 on their assigned keys and layers.
 
 Visually distinguish dead keys that provide significant additional character selection. Explore dedicated symbols for the Extra selector, Greek character selection, phonetic character selection and other relevant functions. Also explore showing selected useful dead-key transformations directly on the corresponding character keycaps.
 
@@ -208,8 +233,8 @@ Reference snapshots are development and analysis material, not firmware dependen
 
 The following topics remain open pending feasibility analysis or architectural evaluation:
 
-- Remaining Neo2-to-E1 character and action mappings.
-- Practical validation of the approved dead-key assignments on native Windows E1.
+- Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3 and 8.2.
+- Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
 - Modifier and shortcut implementation.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
@@ -217,3 +242,15 @@ The following topics remain open pending feasibility analysis or architectural e
 - Further replacements, unused assignments and other proposed deviations from Neo2.
 
 Development guidelines and approval requirements are defined in `AGENTS.md`.
+
+### 12.1 Deferred extended numeric keypad
+
+After the main keyboard reaches a functional milestone, review the extended Neo2 keypad assignments. Resolve the 19 characters for which the current Windows E1 snapshots provide no native output sequence. The deferral leaves all replacement and omission decisions open under Section 8.
+
+| Neo layer | Keypad position and expected character | Count |
+|---|---|---:|
+| 2 | KP1 ♦, KP3 ♠, KP4 ♣ | 3 |
+| 3 | KP7 ↕, KP9 U+20D7 COMBINING RIGHT ARROW ABOVE | 2 |
+| 4 | KP− ∖, KP+ ∓ | 2 |
+| 5 | KP× ⊙, KP5 ⊶ | 2 |
+| 6 | KP÷ ∣, KP− ∸, KP+ ∔, KP1 ⌊, KP2 ⋃, KP3 ⌋, KP5 ⊷, KP7 ⌈, KP8 ⋂, KP9 ⌉ | 10 |
