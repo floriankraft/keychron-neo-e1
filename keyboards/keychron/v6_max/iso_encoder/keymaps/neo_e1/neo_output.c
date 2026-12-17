@@ -94,6 +94,36 @@ static void set_generated_mods(uint8_t mods) {
     }
 }
 
+// Retain native modifier and consumer positions only for host changes.
+static bool native_host_control(uint16_t code) {
+    return IS_MODIFIER_KEYCODE(code) || IS_CONSUMER_KEYCODE(code);
+}
+
+static bool host_action(uint16_t code) {
+    return native_host_control(code) || IS_BASIC_KEYCODE(code) || IS_QK_MODS(code) || (code >= NEO_SEQUENCE_FIRST && code <= NEO_SEQUENCE_LAST);
+}
+
+// The USB wake loop scans the matrix without dispatching its new presses.
+// A wake key must be released before its first host action.
+void neo_block_wake_keys(void) {
+    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+        for (matrix_row_t bits = matrix_get_row(row); bits; bits &= bits - 1) {
+            keypos_t key = {.row = row, .col = __builtin_ctz(bits)};
+            if (host_action(keymap_key_to_keycode(layer_switch_get_layer(key), key))) {
+                local_release[row] |= 1u << key.col;
+            }
+        }
+    }
+}
+
+// A wake key pressed and released entirely inside suspend may have no
+// QMK release edge. Drop its marker after normal event processing.
+void neo_finish_wake(void) {
+    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+        local_release[row] &= matrix_get_row(row);
+    }
+}
+
 // One HID report has one modifier mask. Held text owners agree on it.
 // Navigation follows physical Shift whenever no text owner takes priority.
 void neo_reconcile_output(void) {
@@ -102,6 +132,7 @@ void neo_reconcile_output(void) {
         for (matrix_row_t bits = held[row]; bits; bits &= bits - 1) {
             keypos_t key    = {.row = row, .col = __builtin_ctz(bits)};
             uint16_t stroke = held_stroke(key);
+            if (native_host_control(stroke)) continue;
             if (!is_navigation(stroke)) {
                 set_generated_mods(stroke_mods(stroke));
                 return;
@@ -119,7 +150,7 @@ static void retire_conflicts(uint8_t usage, uint8_t mods, bool temporary) {
         for (matrix_row_t bits = held[row]; bits; bits &= bits - 1) {
             keypos_t key    = {.row = row, .col = __builtin_ctz(bits)};
             uint16_t stroke = held_stroke(key);
-            if (usage != KC_NO && (uint8_t)stroke != usage && (temporary || is_navigation(stroke) || stroke_mods(stroke) == mods)) {
+            if (native_host_control(stroke) || ((uint8_t)stroke != usage && (temporary || is_navigation(stroke) || stroke_mods(stroke) == mods))) {
                 continue;
             }
 
@@ -131,9 +162,23 @@ static void retire_conflicts(uint8_t usage, uint8_t mods, bool temporary) {
     }
 }
 
-void neo_retire_output(void) {
-    retire_conflicts(KC_NO, 0, false);
-    set_generated_mods(0);
+void neo_retire_output(bool send_release) {
+    // Send one empty report. Per-key releases could expose the other
+    // previously held keys to a newly selected host.
+    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+        local_release[row] |= held[row];
+        held[row]     = 0;
+        inverted[row] = 0;
+    }
+    generated_mods = 0;
+    if (send_release) {
+        clear_keyboard();
+    } else {
+        // Sending even an empty wireless report can initiate reconnection.
+        clear_keys();
+        clear_mods();
+        clear_weak_mods();
+    }
 }
 
 static void tap_stroke(uint16_t stroke) {
@@ -149,7 +194,7 @@ static void tap_stroke(uint16_t stroke) {
 
 static bool release_output(keypos_t key, uint16_t keycode) {
     matrix_row_t bit   = 1u << key.col;
-    bool         local = local_release[key.row] & bit;
+    bool         local = (local_release[key.row] & bit) && host_action(keycode);
     if (held[key.row] & bit) {
         uint16_t stroke = held_stroke(key);
         held[key.row] &= ~bit;
@@ -163,7 +208,7 @@ static bool release_output(keypos_t key, uint16_t keycode) {
     return local;
 }
 
-bool neo_handle_output_key(uint16_t keycode, keyrecord_t *record) {
+bool neo_handle_output_key(uint16_t keycode, keyrecord_t *record, bool suspended) {
     // Restore cleared weak bits before any release, tap or forwarded event.
     add_weak_mods(generated_mods);
     if (!IS_KEYEVENT(record->event)) {
@@ -179,11 +224,15 @@ bool neo_handle_output_key(uint16_t keycode, keyrecord_t *record) {
         return local;
     }
 
-    // A fresh press supersedes a stale release flag after a matrix reset.
     matrix_row_t bit = 1u << key.col;
+    if ((suspended || (local_release[key.row] & bit)) && host_action(keycode)) {
+        local_release[key.row] |= bit;
+        return true;
+    }
     local_release[key.row] &= ~bit;
-
-    if (IS_MODIFIER_KEYCODE(keycode)) {
+    if (native_host_control(keycode)) {
+        held[key.row] |= bit;
+        if (IS_CONSUMER_KEYCODE(keycode)) return false;
         // Never carry generated AltGr or Caps-derived Shift into a shortcut.
         retire_conflicts(keycode, neo_shift_held() ? MOD_BIT(KC_LSFT) : 0, false);
         neo_reconcile_output();

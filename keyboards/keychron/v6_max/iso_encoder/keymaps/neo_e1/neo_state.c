@@ -74,3 +74,19 @@ bool neo_handle_state_key(uint16_t keycode, bool pressed) {
     neo_apply_overlay();
     return true;
 }
+
+// Rebuild the six bits without synthesizing lock edges. The matrix is empty
+// after MCU wake, whereas USB resume can retain physical holds.
+void neo_sync_physical_modifiers(void) {
+    neo.physical_modifiers = 0;
+    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+        for (matrix_row_t bits = matrix_get_row(row); bits; bits &= bits - 1) {
+            keypos_t key  = {.row = row, .col = __builtin_ctz(bits)};
+            uint16_t code = keymap_key_to_keycode(DE_BASE, key);
+            if (code >= NEO_LSFT && code <= NEO_RM4) {
+                neo.physical_modifiers |= MODIFIER_BIT(code);
+            }
+        }
+    }
+    neo_apply_overlay();
+}
