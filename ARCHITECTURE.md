@@ -207,7 +207,18 @@ Render [local lock indications](NEO-E1.md#71-shared-local-lock-indicators) in `r
 
 ### 6.5 Maintenance
 
-Preserve the manufacturer's reset implementation, lighting diagnostics and independent hardware recovery. Prefer native recognition and timing. Evaluate protected triple-state gestures without exposing reset during typing or duplicating reset logic. Keep retail demonstration code without its activation. Final maintenance gestures require approval.
+Use approved Alternative B for [the protected gestures](NEO-E1.md#73-maintenance-and-recovery) on `DE_TRIPLE` (7) and `E1_TRIPLE` (15). Keep integration keymap-local. Reuse [Keychron's recognizer](keyboards/keychron/common/factory_test.c), private recognition state, timer, `factory_test_task()`, original factory reset and lighting-test state and renderer. Add no maintenance timer, duplicate reset or diagnostic state, or changes to shared manufacturer or QMK code. Keep only the armed operation and the information needed to consume eventual physical releases.
+
+Check the physical modifier mask, effective selection, absence of unrelated held keys and fresh press before arming. Establish clean recognition state first. Pass distinct private recognition identities directly to `process_record_factory_test()` in order.
+
+| Operation | First | Second | Third |
+|---|---|---|---|
+| Reset | Private Fn | Reset J | Reset Z |
+| Lighting test | Private Fn | Lighting cycle | Lighting trigger |
+
+The switch branches require distinct identities. Ordinary `KC_J` and `KC_Z` can complete reset recognition if Fn is exposed. Never expose private Fn during ordinary input. Configure dedicated `BL_CYCLE_KEY` and `BL_TRIG_KEY` identities for protected Right and Home. Consume these controls locally. Confine recognition calls to the factory handler, with no host keypresses, artificial matrix events, duplicated wireless activity or Neo lock transitions. Apply Section 6.1 once per consumed physical edge.
+
+Release applicable recognition identities on cancellation and clean up on physical release. Never rearm a held key. Disarm before forwarding conflicting input and before the manufacturer timer can execute on any cancelling lifecycle transition. Distinguish real mode changes from forced readings. Use the ordering of `wireless_post_task()` before `factory_test_task()` and handle USB suspend promptly, including the subsequent USB wake loop. Deferred housekeeping alone is too late. Keep retail demonstration activation absent and independent recovery intact.
 
 ## 7. Verified feasibility evidence
 
@@ -219,12 +230,13 @@ Preserve the manufacturer's reset implementation, lighting diagnostics and indep
 - Isolated host tests demonstrated premature loss of shared weak modifiers and release of an already held identical HID key by a generated stroke. These failures motivate the limited ownership in Section 5.3.
 - **8.6.4.** Isolated ARM and host probes verified post-commit DIP reconciliation, diagnostic ordering, neutral wireless activity handling and keymap-local Caps indicator suppression.
 - **8.6.4a.** The combined sixteen-layer non-VIA ARM probe verified wireless LED relocation through keymap configuration alone. Preprocessing and ELF inspection confirmed the relocated renderer targets and independent battery indications. The conditional placement is technically resolved. Visual behaviour still needs hardware testing.
+- **8.6.4a maintenance.** Extracted manufacturer functions with a stub clock and harmless execution stand-ins verified recognition, the strict hold threshold, once-per-hold execution and lighting controls. Physical eligibility and lifecycle cancellation were simulated. No actual factory reset or physical firmware integration was performed.
 
 These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
 
 ## 8. Outstanding implementation and validation
 
-- Select protected reset and lighting-test gestures. Verify lifecycle reconciliation with held keys, stale releases, connection changes, suspend and wake.
+- Verify protected maintenance disarming against actual callback ordering and hardware transition timing. Verify lifecycle reconciliation with held keys, stale releases, connection changes, suspend and wake.
 - Test output ownership, USB backpressure, wireless queue saturation, report loss and Windows timing in neutral and pending E1 states. Connection changes can leave queued reports insufficiently isolated and releases undelivered. Wake events may never reach the host.
 - Exercise the shared Bluetooth pairing timer with overlapping selections and stale pairing requests after transport changes. Test configured Snap Click pairs for conflicts with Neo output ownership.
 - Verify all controls, encoder directions, RGB priority, battery indications and exact lock colours on hardware. Check practical Launcher access without VIA, default layer 8 and indicator reporting.

@@ -28,7 +28,7 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Keep the shared Tab lock gesture. Reserve the rest of layer 5 and all of layer 6 for potential future use.
 - Reuse the existing implementation wherever practical.
 - Preserve its existing typing behaviour subject to the shared requirements in Sections 5 and 7.
-- Beyond shared modifiers, locks, indicators, lifecycle behaviour and the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
+- Beyond shared modifiers, locks, indicators, lifecycle behaviour, protected maintenance and the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
 - Feature parity with NEO-E1 is explicitly not required.
 - Integrate NEO-DE after establishing a functional NEO-E1 implementation.
 
@@ -97,7 +97,7 @@ The following table covers all eight logical combinations. Use effective Mod4 af
 | Off | On | On | Layer 6 |
 | On | On | On | No character output by default (XKB level 8) |
 
-With all three logical modifiers active, prevent character fallback to lower layers. Continue processing modifier releases, unrelated manufacturer functions and the Tab locking action in Section 5.4.
+With all three logical modifiers active, prevent character fallback to lower layers. Continue processing modifier releases, unrelated manufacturer functions and the Tab locking action in Section 5.4. Allow the protected operations in Section 7.3.
 
 Keep logical Neo modifiers separate from host HID modifiers. Apply the host modifiers required by each action or E1 stroke. Preserve QMK's existing key-release handling wherever possible, including when the logical layer changes while a key remains held.
 
@@ -139,7 +139,7 @@ Host Caps Lock must remain disabled during NEO-E1 operation. The Neo gesture sen
 | Wireless MCU sleep/wake | Empty momentary state after genuine wake | Preserve | Clear ownership | Recompute |
 | Power-on or firmware reset | Clear | Clear | Clear | Read physical switch |
 
-Switching typing modes preserves all six physical modifier positions, independently held shortcut modifiers and valid manufacturer gestures. Held characters can continue repeating their original host identities until released. Apply the new mode to fresh presses. Never replay held characters or retrigger a locking gesture on a switch or repeated switch reading.
+Switching typing modes preserves all six physical modifier positions, independently held shortcut modifiers and valid manufacturer gestures. Cancel armed maintenance as specified in Section 7.3. Held characters can continue repeating their original host identities until released. Apply the new mode to fresh presses. Never replay held characters or retrigger a locking gesture on a switch or repeated switch reading.
 
 Across host boundaries, require fresh presses for retired characters and shortcut modifiers. Continue layer selection from valid physical Neo modifiers. Ignore stale host-action releases without disrupting newer input. Preserve valid manufacturer holds and releases. Delivery to a lost host is best effort. Never replay interrupted sequences or try to repair the host's pending composition state.
 
@@ -305,7 +305,22 @@ Use the secondary encoder exclusively on logical layer 5 in both modes. Counterc
 
 ### 7.3 Maintenance and recovery
 
-Preserve protected access to manufacturer factory reset and the lighting test. Ordinary typing must never activate reset. Keep the retail demonstration implementation without an activation gesture. Preserve independent hardware bootloader and recovery paths. Exact maintenance gestures await approval.
+In both modes, first hold at least one physical key from each group (Shift, Mod3 and Mod4) with the effective triple state selected. Mod4 Lock alone cannot substitute for physical Mod4. With Mod4 Lock active, holding Mod4 cancels effective Mod4 and also prevents activation.
+
+With no unrelated keys held, press the maintenance key afresh and hold the complete gesture continuously.
+
+| Operation | Neo position | German QWERTZ | Matrix | Hold |
+|---|---|---|---|---|
+| Manufacturer factory reset (destructive) | F | O | 2,9 | >3,000 ms |
+| Manufacturer lighting test | L | E | 2,3 | >3,000 ms |
+
+A key already held on entering the protected state cannot arm either operation. Execute only once per completed hold. Maintenance releases produce no character or unmatched host release. Ordinary typing must never activate reset.
+
+Cancel a pending operation on early key release, loss of any required physical group, exit from the effective triple state, a second maintenance candidate or unrelated key or encoder input. Also cancel on an actual typing-mode, transport or host change, connection loss, pairing transition, suspend or sleep. An unchanged forced mode reading leaves a valid hold intact.
+
+**Lighting test.** After entering with the protected L hold, release the activation keys. Re-establish the protected triple and press Right Arrow to cycle White → Red → Green → Blue → White. Use protected triple + Home to exit. Neither protected control sends host navigation. Unmodified Right Arrow and Home remain ordinary navigation keys.
+
+Keep the retail demonstration implementation without an activation gesture. Preserve independent hardware bootloader and recovery paths.
 
 ### 7.4 Keys above the navigation cluster
 
@@ -466,7 +481,7 @@ Evaluate exact lock LED colour components on hardware. Finalize keycap legends, 
 
 ### 12.3 Architecture decisions
 
-- Select protected reset and lighting-test gestures. Complete recovery planning and persistent configuration safeguards before deployment.
+- Complete recovery planning and persistent configuration safeguards before deployment.
 - Interactive firmware testing and the verification approach for Section 10.
 
 ### 12.4 Outstanding validation
@@ -474,4 +489,4 @@ Evaluate exact lock LED colour components on hardware. Finalize keycap legends, 
 - Verify character output, interactive dead keys and fixed sequences on native Windows E1. Include pending dead keys, once-per-press output, overlapping characters, duplicate host identities and numeric input during selection.
 - Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
 - Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.
-- Check held actions across mode and host transitions, interrupted sequences, pairing overlaps, first wake events, simultaneous lock indications and manufacturer status priority.
+- Check held actions across mode and host transitions, interrupted sequences, pairing overlaps, first wake events, simultaneous lock indications and manufacturer status priority. Verify protected maintenance eligibility, cancellation timing, single execution, diagnostic colour cycling and exit without host navigation.
