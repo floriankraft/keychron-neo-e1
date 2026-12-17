@@ -16,7 +16,7 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Windows position of the physical operating-system switch.
 - Requires the E1 host keyboard layout.
 - Provides all six logical Neo2 layers, subject to explicitly approved deviations.
-- Basic numeric keypad functionality remains in scope. Extended functionality on the separate numeric keypad is deferred until the main keyboard reaches a functional milestone. This deferral does not affect the main keyboard's layer 4 keypad functions.
+- Basic numeric keypad functionality remains in scope. Defer extended Neo2 keypad development until the main keyboard is functional and stable. Section 7.2 defines the approved manufacturer controls separately. This deferral does not affect the main keyboard's layer 4 keypad functions.
 - Use native E1 output and composition as defined in Section 6.
 
 ### 2.2 NEO-DE
@@ -25,11 +25,10 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Mac position of the physical operating-system switch.
 - Requires the standard German keyboard layout on the host.
 - Initially based on the user's existing custom NEO-DE firmware.
-- Provides four functional Neo layers.
-- Reserves two additional logical layers for potential future use.
+- Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Reserve the rest of layer 5 and all of layer 6 for potential future use.
 - Reuse the existing implementation wherever practical.
 - Preserve its existing typing behaviour.
-- Limit future changes to bug fixes and necessary compatibility adjustments.
+- Beyond the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
 - Feature parity with NEO-E1 is explicitly not required.
 - Integrate NEO-DE after establishing a functional NEO-E1 implementation.
 
@@ -175,6 +174,16 @@ Use ordinary QMK navigation and editing keycodes wherever possible. Preserve hos
 
 Send Undo as German E1 Ctrl+Z (`C(DE_Z)`, physical QWERTZ Z, QMK `KC_Y`) and Redo as Ctrl+Y (`C(DE_Y)`, physical QWERTZ Y, QMK `KC_Z`). Redo depends on application support for Ctrl+Y. Do not add application-specific switching.
 
+### 6.5 NEO-E1 shortcuts and host modifiers
+
+Treat independently held left or right Ctrl, ordinary left Alt or either GUI key as shortcut input. Physical Neo Mod3, physical Neo Mod4 and synthetic E1 AltGr do not themselves trigger shortcut handling.
+
+- On layers 1 and 2, translate the corresponding Neo base-key identity to its German E1 host position. Preserve genuine physical Shift. Firmware-local Caps Lock shall neither change shortcut case nor add Shift.
+- On higher layers, retain the selected action when directly and safely representable, including suitable single-stroke symbols. Suppress unsafe character assignments without falling back to unrelated Neo base letters.
+- While an independent shortcut modifier is held, never generate synthetic AltGr-dependent characters, activate interactive dead keys or start fixed multi-stroke E1 character sequences. Never release independently held host modifiers temporarily to type characters.
+- Preserve explicit navigation, editing, numeric, internal and manufacturer actions. Maintain ordinary held keys, dynamic Shift selection and correct releases across modifier and layer changes.
+- Apply one general policy without application-specific handling or individually programmed common shortcuts.
+
 ## 7. Manufacturer Functionality
 
 Existing manufacturer functionality shall be preserved unless explicitly agreed otherwise.
@@ -198,6 +207,29 @@ Any additional conflicts between Neo2 behaviour and manufacturer functionality s
 ### 7.1 NEO-E1 lock indicators
 
 The existing Caps Lock indicator at the physical Caps Lock (left Mod3) position shall show firmware-local Caps Lock. Both physical Mod4 keys shall indicate active Mod4 Lock. Both indications shall be visible together when both locks are active. Preserve unrelated manufacturer RGB functionality and prefer keymap-local integration.
+
+### 7.2 Menu and shared manufacturer controls
+
+Restore the Neo2 Menu position between right GUI and right Ctrl as the Windows context-menu key (`KC_APP`). Eliminate the dedicated Keychron Fn key while preserving the required functionality in both NEO-E1 and NEO-DE. Preserve ordinary F1–F12 and the basic physical keypad.
+
+Use logical layer 5 on the 17 keypad switches and four keys above them in both modes. Shift+Mod3 selects it when effective Mod4 is off. Apply Section 5 without bypassing Mod4 Lock. A separate manufacturer activation gesture requires explicit approval.
+
+| Category | Functions | Count |
+|---|---|---:|
+| Wireless | Bluetooth hosts 1–3 with selection and long-press pairing, 2.4 GHz receiver pairing by long press | 4 |
+| Battery | Battery level indication | 1 |
+| RGB | Toggle, next/previous effect, increase/decrease brightness, hue, saturation and speed | 11 |
+| Multimedia | Previous track, play/pause, next track | 3 |
+| Display | Increase/decrease display brightness | 2 |
+| **Total** | | **21** |
+
+Retain the original keycodes, handlers, pairing timers and transport conditions wherever possible. Preserve the encoder's counterclockwise, clockwise and press actions as volume down, volume up and mute. Preserve secondary brightness down, brightness up and RGB toggle on the same controls. Associate these with logical layer 5 subject to architecture feasibility.
+
+Ordinary Windows shortcuts provide Task View and File Explorer access, so dedicated macros are no longer required. Redundant original Fn paths need not be retained. Keep retail demonstration support in manufacturer source without providing a dedicated activation in the custom layout.
+
+### 7.3 Maintenance and recovery
+
+Preserve factory reset with deliberate protection against accidental activation. Preserve bootloader access and recovery. Investigate retaining the factory lighting test during architecture analysis. Defer exact maintenance gestures and integration to that analysis. Change shared manufacturer code only if necessary and explicitly approved.
 
 ## 8. Deviations from Neo2
 
@@ -261,6 +293,14 @@ Reliable output independent of host Num Lock takes priority over exact Neo2 and 
 
 Do not toggle host Num Lock automatically or implement conditional compensation. Preserve basic physical keypad functionality. Section 12.1 continues to defer extended physical keypad functionality.
 
+### 8.5 Shortcut translation
+
+XKB selects symbols by level and key type. Windows E1 may require different physical keys, extra modifiers or several strokes for the same symbols. Section 6.5 intentionally uses Neo base identities for ordinary layer 1 and 2 shortcuts and suppresses unsafe higher-layer character output. This avoids unintended host commands and partial compositions from replaying E1 text sequences under shortcut modifiers.
+
+### 8.6 Physical keypad layer 5
+
+Neo2 assigns extended symbols and keypad functions to layer 5. Section 7.2 instead dedicates the keypad area on that layer to manufacturer controls. This restores Menu and provides a common control layout without a dedicated Fn key. Identify every displaced Neo2 assignment during the deferred review in Section 12.1. This designation grants no blanket approval to discard those functions.
+
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
@@ -268,6 +308,8 @@ The final keycap legends shall accurately reflect the resulting NEO-E1 layout, i
 Final character assignments and intentional deviations shall be established before finalizing the custom keycap design. The final legends shall show all nine approved characters from Section 8.2 on their assigned keys and layers.
 
 Visually distinguish dead keys that provide significant additional character selection. Explore dedicated symbols for the Extra selector, Greek character selection, phonetic character selection and other relevant functions. Also explore showing selected useful dead-key transformations directly on the corresponding character keycaps.
+
+Show the manufacturer controls clearly on the custom keycaps and distinguish functions requiring a long press. Their final symbols, colours and positions remain open.
 
 Keep legends readable and avoid excessive visual complexity. Any colours used for additional functions shall be distinguishable from the existing layer colours. Final symbols, colours and supplementary legends remain undecided.
 
@@ -310,7 +352,9 @@ The following topics remain open pending feasibility analysis or architectural e
 - Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
 - Lock handling during mode switches, disconnects, transport changes and suspend/wake, deferred to architecture analysis.
 - Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration, deferred to architecture analysis.
-- General shortcut and host modifier handling beyond the navigation and editing rules in Section 6.4.
+- Validate shortcut behaviour on Windows E1, especially symbol shortcuts, held modifiers, overlapping keys and release order across applications.
+- Assign the 21 manufacturer controls to individual keypad positions and finalize their keycap representation.
+- Evaluate secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration during architecture analysis.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
@@ -320,7 +364,7 @@ Development guidelines and approval requirements are defined in `AGENTS.md`.
 
 ### 12.1 Deferred extended numeric keypad
 
-After the main keyboard reaches a functional milestone, review the extended Neo2 keypad assignments. Resolve the 19 characters for which the current Windows E1 snapshots provide no native output sequence. The deferral leaves all replacement and omission decisions open under Section 8.
+Once the main keyboard is functional and stable, review the extended Neo2 keypad assignments, including all functions displaced by Section 8.6. Account for overlap with the original 19 unavailable characters below, including the two on layer 5. Individual replacements and omissions remain open under Section 8.
 
 | Neo layer | Keypad position and expected character | Count |
 |---|---|---:|
