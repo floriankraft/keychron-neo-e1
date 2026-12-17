@@ -231,6 +231,18 @@ Ordinary Windows shortcuts provide Task View and File Explorer access, so dedica
 
 Preserve factory reset with deliberate protection against accidental activation. Preserve bootloader access and recovery. Investigate retaining the factory lighting test during architecture analysis. Defer exact maintenance gestures and integration to that analysis. Change shared manufacturer code only if necessary and explicitly approved.
 
+### 7.4 Keys above the navigation cluster
+
+Use the conventional PC assignments in both operating modes.
+
+| Physical position | Action | QMK keycode |
+|---|---|---|
+| Above Insert | Print Screen | `KC_PSCR` |
+| Above Home | Scroll Lock | `KC_SCRL` |
+| Above Page Up | Pause | `KC_PAUS` |
+
+These assignments replace the stock mode-dependent mappings, including the dedicated Windows+C and next RGB effect paths. Keep the underlying manufacturer implementations intact. RGB effect selection remains available through Section 7.2.
+
 ## 8. Deviations from Neo2
 
 Document intentional differences from Neo2. The native composition limitation in Section 6.2 is approved generally. Differences inherent in the native dead-key repertoire require no separate approval for each composition.
@@ -301,6 +313,16 @@ XKB selects symbols by level and key type. Windows E1 may require different phys
 
 Neo2 assigns extended symbols and keypad functions to layer 5. Section 7.2 instead dedicates the keypad area on that layer to manufacturer controls. This restores Menu and provides a common control layout without a dedicated Fn key. Identify every displaced Neo2 assignment during the deferred review in Section 12.1. This designation grants no blanket approval to discard those functions.
 
+### 8.7 Compose
+
+Omit general-purpose Neo2 Compose. Leave Mod3+Tab (layer 3) intentionally unassigned. Native E1 offers no equivalent general Compose mechanism, and emulating it would require additional composition logic. Preserve the native E1 dead keys in Section 6 and the independent Shift+Mod3+Tab Mod4 Lock gesture in Section 5.4.
+
+### 8.8 Keyboard mouse control
+
+Omit Neo2 keyboard mouse control. Leave both original pseudo-layer toggles, Shift+Mod4+T1 and Shift+Mod4+Num Lock, intentionally unassigned. The latter decision applies even while extended keypad development is deferred.
+
+Host Mouse Keys depends on keypad identities that conflict with Section 8.4. Reproducing Neo2 button selection and dragging in firmware would add state and complexity. Keep the existing QMK Mouse Keys build configuration and manufacturer mouse-report infrastructure. Introduce no mouse-mode state, button-selection logic or mouse-specific assignments.
+
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
@@ -344,21 +366,9 @@ The Windows E1 exports provide supplementary data for evaluating native E1 outpu
 
 Reference snapshots are development and analysis material, not firmware dependencies.
 
-## 12. Outstanding Decisions
+## 12. Functional status and outstanding work
 
-The following topics remain open pending feasibility analysis or architectural evaluation:
-
-- Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3, 6.4, 8.2 and 8.4.
-- Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
-- Lock handling during mode switches, disconnects, transport changes and suspend/wake, deferred to architecture analysis.
-- Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration, deferred to architecture analysis.
-- Validate shortcut behaviour on Windows E1, especially symbol shortcuts, held modifiers, overlapping keys and release order across applications.
-- Assign the 21 manufacturer controls to individual keypad positions and finalize their keycap representation.
-- Evaluate secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration during architecture analysis.
-- Physical QMK layer architecture.
-- VIA integration and persistent configuration.
-- Interactive firmware testing.
-- Further replacements, unused assignments and other proposed deviations from Neo2.
+The main keyboard functional specification is complete for architecture design. Implementation, Windows behaviour and hardware operation have yet to be verified. Section 3 governs unambiguous original assignments. Further deviations remain subject to Section 8.
 
 Development guidelines and approval requirements are defined in `AGENTS.md`.
 
@@ -373,3 +383,21 @@ Once the main keyboard is functional and stable, review the extended Neo2 keypad
 | 4 | KP− ∖, KP+ ∓ | 2 |
 | 5 | KP× ⊙, KP5 ⊶ | 2 |
 | 6 | KP÷ ∣, KP− ∸, KP+ ∔, KP1 ⌊, KP2 ⋃, KP3 ⌋, KP5 ⊷, KP7 ⌈, KP8 ⋂, KP9 ⌉ | 10 |
+
+### 12.2 Remaining layout and keycap decisions
+
+Assign the 21 approved manufacturer controls to individual keypad positions. Finalize keycap legends, symbols, colours and positioning under Section 9.
+
+### 12.3 Architecture decisions
+
+- Physical QMK layers, operating-mode integration, VIA, Launcher and protection of persistent configuration.
+- Lock handling during mode switches, disconnects, transport changes and suspend/wake.
+- Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration.
+- Secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration.
+- Interactive firmware testing and the verification approach for Section 10.
+
+### 12.4 Outstanding validation
+
+- Verify character output, interactive dead keys and fixed sequences on native Windows E1.
+- Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
+- Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, VIA, Launcher, persistence and recovery.
