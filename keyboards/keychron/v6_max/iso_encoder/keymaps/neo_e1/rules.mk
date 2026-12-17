@@ -1,0 +1,5 @@
+VIA_ENABLE = no
+SRC += neo_default_layer.c
+
+# Wireless defaults are defined after the board includes our config.h.
+KEYMAP_H += $(KEYMAP_PATH)/indicators.h
