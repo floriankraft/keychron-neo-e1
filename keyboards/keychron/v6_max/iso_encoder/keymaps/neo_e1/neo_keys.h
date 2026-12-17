@@ -24,15 +24,15 @@ enum neo_layer {
 };
 
 enum neo_keycode {
-    NEO_LSHIFT = QK_USER,
-    NEO_RSHIFT,
-    NEO_LMOD3,
-    NEO_RMOD3,
-    NEO_LMOD4,
-    NEO_RMOD4,
+    NEO_LSFT = QK_USER,
+    NEO_RSFT,
+    NEO_LM3,
+    NEO_RM3,
+    NEO_LM4,
+    NEO_RM4,
     NEO_TAB_LOCK,
     NEO_SEQUENCE_FIRST,
     NEO_SEQUENCE_LAST = NEO_SEQUENCE_FIRST + 100 - 1
 };
 
-_Static_assert(IS_QK_USER((int)NEO_LSHIFT) && IS_QK_USER((int)NEO_SEQUENCE_LAST), "Neo keycodes exceed QMK user range");
+_Static_assert(IS_QK_USER((int)NEO_LSFT) && IS_QK_USER((int)NEO_SEQUENCE_LAST), "Neo keycodes exceed QMK user range");

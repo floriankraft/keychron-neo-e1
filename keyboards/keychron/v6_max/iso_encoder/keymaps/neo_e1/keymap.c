@@ -17,25 +17,31 @@ _Static_assert(E1_LAYER_6 - DE_LAYER_6_RESERVED == 8, "Unexpected E1_LAYER_6 off
 _Static_assert(E1_PSEUDO - DE_PSEUDO == 8, "Unexpected E1_PSEUDO offset");
 _Static_assert(E1_TRIPLE - DE_TRIPLE == 8, "Unexpected E1_TRIPLE offset");
 
-// Interim build. Only the encoder press is assigned. All other positions
-// are zero-initialized to KC_NO, including the reserved NEO-DE group.
+// Interim matrix. Unimplemented positions initialize to KC_NO on every layer.
+#define NEO_MATRIX(press, tab) { \
+    [0][13] = press, [2][0] = tab, \
+    [3][0] = NEO_LM3, [3][12] = NEO_RM3, \
+    [4][0] = NEO_LSFT, [4][12] = NEO_RSFT, \
+    [4][1] = NEO_LM4, [5][10] = NEO_RM4 \
+}
+
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-    [DE_BASE]             = {[0][13] = KC_MUTE},
-    [DE_LAYER_2]          = {[0][13] = KC_MUTE},
-    [DE_LAYER_3]          = {[0][13] = KC_MUTE},
-    [DE_LAYER_4]          = {[0][13] = KC_MUTE},
-    [DE_MANUFACTURER]     = {[0][13] = UG_TOGG},
-    [DE_LAYER_6_RESERVED] = {[0][13] = KC_MUTE},
-    [DE_PSEUDO]           = {[0][13] = KC_MUTE},
-    [DE_TRIPLE]           = {[0][13] = KC_MUTE},
-    [E1_BASE]             = {[0][13] = KC_MUTE},
-    [E1_LAYER_2]          = {[0][13] = KC_MUTE},
-    [E1_LAYER_3]          = {[0][13] = KC_MUTE},
-    [E1_LAYER_4]          = {[0][13] = KC_MUTE},
-    [E1_LAYER_5]          = {[0][13] = UG_TOGG},
-    [E1_LAYER_6]          = {[0][13] = KC_MUTE},
-    [E1_PSEUDO]           = {[0][13] = KC_MUTE},
-    [E1_TRIPLE]           = {[0][13] = KC_MUTE},
+    [DE_BASE]             = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_LAYER_2]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_LAYER_3]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_LAYER_4]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_MANUFACTURER]     = NEO_MATRIX(UG_TOGG, NEO_TAB_LOCK),
+    [DE_LAYER_6_RESERVED] = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_PSEUDO]           = NEO_MATRIX(KC_MUTE, KC_NO),
+    [DE_TRIPLE]           = NEO_MATRIX(KC_MUTE, NEO_TAB_LOCK),
+    [E1_BASE]             = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_LAYER_2]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_LAYER_3]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_LAYER_4]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_LAYER_5]          = NEO_MATRIX(UG_TOGG, NEO_TAB_LOCK),
+    [E1_LAYER_6]          = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_PSEUDO]           = NEO_MATRIX(KC_MUTE, KC_NO),
+    [E1_TRIPLE]           = NEO_MATRIX(KC_MUTE, NEO_TAB_LOCK),
 };
 
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][2] = {
