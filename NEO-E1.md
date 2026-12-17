@@ -154,6 +154,27 @@ T1 is immediately left of `1`, T2 is two keys right of `0`, and T3 is immediatel
 
 All 18 assignments use the native E1 semantics in Section 6.2, including spacing variants, repeated activation and chained composition. Section 8 records the four approved changes of function.
 
+### 6.4 Main keyboard navigation and text editing
+
+Adopt the official Neo2 layer 4 and Shift+Mod4 pseudo-layer assignments on the main keyboard, subject to Section 8.4. Use effective Mod4, including Mod4 Lock. Preserve intentional blanks on both layers, including the physical Tab position. The following positions use Neo base key names.
+
+| Neo keys in order | Layer 4 | Pseudo-layer |
+|---|---|---|
+| x, w | Page Up, Page Down | Shift with the same keys |
+| u, i, l, a, e, o | Home, Left, Up, Down, Right, End | Shift with the same keys |
+| v, c, ü, ä, p | Backspace, Delete, Escape, Insert, ordinary Enter | Shift with the same keys |
+| Physical Backspace, Enter | Backspace, Enter | Shift with the same keys |
+| 8, ö | Tab | Shift+Tab |
+| z | Undo | Redo |
+| h, g, f / n, r, t / m, comma, period / Space | 789 / 456 / 123 / 0 | Same digits |
+| 9, 0, hyphen, q | Divide, multiply, subtract, add | Same operators |
+| d, y | Comma, period | Comma, period |
+| b, j, ß | Colon, semicolon, mathematical minus (U+2212) | Unassigned |
+
+Use ordinary QMK navigation and editing keycodes wherever possible. Preserve host Shift for pseudo-layer navigation and editing except where an explicit action specifies its own modifiers. Pressing or releasing Shift during held cursor movement shall start or stop selection without interrupting movement. Prefer held HID keys and host-generated repeat. Preserve the correct key release across modifier and layer changes. Do not introduce custom navigation repeat timers.
+
+Send Undo as German E1 Ctrl+Z (`C(DE_Z)`, physical QWERTZ Z, QMK `KC_Y`) and Redo as Ctrl+Y (`C(DE_Y)`, physical QWERTZ Y, QMK `KC_Z`). Redo depends on application support for Ctrl+Y. Do not add application-specific switching.
+
 ## 7. Manufacturer Functionality
 
 Existing manufacturer functionality shall be preserved unless explicitly agreed otherwise.
@@ -231,6 +252,15 @@ All nine assignments follow the KISS principle in Section 6.1 by using fixed two
 
 Neo2 defines the two-sided lock gestures but leaves intermediate key states unspecified. XKB assigns different roles to the first and second keys and uses asymmetric activation and release timing. As an intentional KISS deviation from XKB, Section 5.4 uses the same immediate toggle rule for locking and unlocking. This avoids tracking which side was pressed first.
 
+### 8.4 Main keyboard numeric input and punctuation
+
+Reliable output independent of host Num Lock takes priority over exact Neo2 and XKB key identities on layer 4 and the pseudo-layer. Use the simplest native E1-compatible keycodes. Suppress logical Shift selectively to preserve the intended digits, arithmetic operators, comma and period. Retain the Neo2 keypad arithmetic operators where they already produce the intended output independently of Num Lock.
+
+- Use ordinary number-row digit keycodes for the integrated numeric block on both layers. Neo2 keypad digit keycodes can produce navigation actions with Num Lock off.
+- Use ordinary comma and period keycodes for `d` and `y` on both layers. This replaces Neo2's layer 4 `KP_Separator` on `d` and XKB's pseudo-layer `KP_Decimal` on `y`. The E1 keypad decimal position can yield comma or Delete depending on Num Lock.
+
+Do not toggle host Num Lock automatically or implement conditional compensation. Preserve basic physical keypad functionality. Section 12.1 continues to defer extended physical keypad functionality.
+
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
@@ -276,11 +306,11 @@ Reference snapshots are development and analysis material, not firmware dependen
 
 The following topics remain open pending feasibility analysis or architectural evaluation:
 
-- Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3 and 8.2.
+- Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3, 6.4, 8.2 and 8.4.
 - Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
 - Lock handling during mode switches, disconnects, transport changes and suspend/wake, deferred to architecture analysis.
 - Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration, deferred to architecture analysis.
-- Shortcut implementation.
+- General shortcut and host modifier handling beyond the navigation and editing rules in Section 6.4.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
