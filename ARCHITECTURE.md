@@ -1,6 +1,6 @@
 # Neo-E1 firmware architecture
 
-This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–3 record approved decisions. Section 4 records feasibility evidence. Section 5 tracks outstanding work.
+This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–4 record approved decisions. Section 5 records feasibility evidence. Section 6 tracks outstanding work.
 
 ## 1. Compiled layer architecture (A2)
 
@@ -66,7 +66,56 @@ Keep the existing eight-bit default-layer EEPROM bitmask representation. Never p
 
 The existing factory reset saves a full runtime `layer_state_t` before configuration initialization and restores it through `default_layer_set()`. The translated layer 8 mask survives that round trip without truncation. This describes runtime mode restoration only. Factory reset can erase persistent configuration.
 
-## 4. Verified feasibility evidence
+## 4. Modifier and state management
+
+### 4.1 Authoritative state
+
+Use this conceptual representation for the six physical positions and two volatile locks.
+
+```c
+typedef struct {
+    uint8_t physical_modifiers;
+    bool caps_lock;
+    bool mod4_lock;
+} neo_modifier_state_t;
+```
+
+Give left and right Shift, left and right Mod3 and left and right Mod4 one independent bit each. Keep both locks as named Booleans. Derive each momentary modifier from either side of its pair. Effective Mod4 is momentary Mod4 XOR Mod4 Lock. Apply Caps Lock case inversion only as specified in [NEO-E1.md §5.4](NEO-E1.md#54-neo-e1-locks), independently of layer selection.
+
+Use committed QMK `default_layer_state` for the operating mode. Derive logical and physical selections as needed. Do not cache the mode, logical modifier flags or current Neo layer. Keep any output ownership information separate.
+
+### 4.2 Physical events and locks
+
+Assign six distinct keymap-local custom keycodes explicitly at the same six physical positions on all sixteen compiled layers. Handle both edges in `process_record_user()` and consume them. Forward unrelated events through the original Keychron processing chain. Use no modifier timers, tap-hold semantics or generalized state machine.
+
+Compare the previous and updated physical masks on each event. Toggle the corresponding lock immediately on the transition from an incomplete to a complete Shift or Mod4 pair. A complete pair cannot toggle again until broken and re-established. No persistent chord latches are needed. Derive momentary behaviour from the remaining held positions.
+
+Use a dedicated consumed custom keycode for the Tab lock action on layer 5 and in the triple-modifier state. Toggle the same Mod4 Lock on press and consume the release even when the overlay changes.
+
+### 4.3 Active layer invariant
+
+Keep the operating-mode base exclusively in `default_layer_state`. Use the explicit mapping below with the group offset from Section 2. The base selection has an empty active mask. For every other selection, set just the bit for the physical layer at the group base plus the relative index.
+
+| Shift | Mod3 | Effective Mod4 | Selection | Relative index |
+|---:|---:|---:|---|---:|
+| 0 | 0 | 0 | Base | 0 |
+| 1 | 0 | 0 | Layer 2 | 1 |
+| 0 | 1 | 0 | Layer 3 | 2 |
+| 0 | 0 | 1 | Layer 4 | 3 |
+| 1 | 1 | 0 | Layer 5 | 4 |
+| 1 | 0 | 1 | Pseudo-layer | 6 |
+| 0 | 1 | 1 | Layer 6 | 5 |
+| 1 | 1 | 1 | Triple modifier | 7 |
+
+Compute the complete desired mask and call `layer_state_set()` only when it differs from `layer_state`. Preserve manufacturer callbacks and avoid recursive updates. Never retain a stale overlay from the other mode.
+
+### 4.4 Releases and post-switch reconciliation
+
+Use QMK's native source-layer cache to preserve the original compiled assignment across layer changes. Keep manufacturer presses and releases native wherever possible. Add ownership information only where a custom transformation or suppression genuinely needs it. Never maintain a second matrix-wide source-layer cache.
+
+Investigate `dip_switch_update_mask_user()` first for reconciliation after the individual switch handler commits the new default. Its integration still requires verification. Keep the early module callback in Section 3 limited to translation.
+
+## 5. Verified feasibility evidence
 
 - **8.6.1a.** A temporary stock non-VIA build compiled and linked with manufacturer RAW HID and dynamic debounce retained.
 - **8.6.1b.** The temporary sixteen-layer `layer_probe` build compiled and linked. Active and default states were both 16 bits. Matrix assignments occupied 4,032 bytes and encoder assignments 64 bytes, totalling 4,096 bytes. Translation occupied 10 bytes of code and required no extra persistent storage.
@@ -75,9 +124,9 @@ The existing factory reset saves a full runtime `layer_state_t` before configura
 
 These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
 
-## 5. Outstanding implementation and validation
+## 6. Outstanding implementation and validation
 
-- Define modifier-driven active-layer selection and state management separately. Address mode changes with held keys, transport changes, disconnects, suspend and wake.
+- Verify post-switch reconciliation and address mode changes with held keys, transport changes, disconnects, suspend and wake.
 - Verify Launcher access to manufacturer settings without VIA and interpretation of physical default layer 8.
 - Integrate protected factory reset without a dedicated Fn key and investigate factory lighting-test access. Preserve diagnostics and recovery.
 
