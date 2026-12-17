@@ -1,0 +1,90 @@
+# Neo-E1 firmware architecture
+
+This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–3 record approved decisions. Section 4 records feasibility evidence. Section 5 tracks outstanding work.
+
+## 1. Compiled layer architecture (A2)
+
+Use dedicated, statically compiled QMK keymaps in version-controlled firmware. Disable VIA only for the future custom keymap. Preserve the independently enabled Keychron RAW HID interface and manufacturer configuration, including dynamic debounce, RGB and wireless settings. Retain the native 16-bit QMK layer state, existing EEPROM geometry and manufacturer configuration offsets.
+
+Use native QMK layer resolution, source-layer caching for ordinary press/release ownership and native encoder mappings for every layer. Do not introduce a general logical assignment resolver or a custom source-layer cache. Limit custom processing to concrete requirements native mechanisms cannot satisfy. Avoid per-position action resolution unless a later requirement demonstrates the need.
+
+QMK searches active and default layers together, highest first, and ultimately falls back to physical layer 0. Use `KC_TRNS` only for deliberate inheritance and `KC_NO` for intentional blanks. Explicitly define all required assignments and blanks on `E1_BASE` to prevent unintended fallback into `DE_BASE`. Check encoder inheritance as well as matrix keys.
+
+## 2. Final physical allocation
+
+Both operating modes have eight contiguous layers in identical relative order. Use descriptive identifiers and explicit invariants. The constant group offset of eight may be used where it simplifies implementation.
+
+| Index | Identifier | Logical purpose |
+|---:|---|---|
+| 0 | `DE_BASE` | NEO-DE layer 1 |
+| 1 | `DE_LAYER_2` | NEO-DE layer 2 |
+| 2 | `DE_LAYER_3` | NEO-DE layer 3 |
+| 3 | `DE_LAYER_4` | NEO-DE layer 4 |
+| 4 | `DE_MANUFACTURER` | NEO-DE layer 5, manufacturer functions |
+| 5 | `DE_LAYER_6_RESERVED` | NEO-DE layer 6, reserved |
+| 6 | `DE_PSEUDO` | NEO-DE pseudo-layer |
+| 7 | `DE_TRIPLE` | NEO-DE triple-modifier state |
+| 8 | `E1_BASE` | NEO-E1 layer 1 |
+| 9 | `E1_LAYER_2` | NEO-E1 layer 2 |
+| 10 | `E1_LAYER_3` | NEO-E1 layer 3 |
+| 11 | `E1_LAYER_4` | NEO-E1 layer 4 |
+| 12 | `E1_LAYER_5` | NEO-E1 layer 5 |
+| 13 | `E1_LAYER_6` | NEO-E1 layer 6 |
+| 14 | `E1_PSEUDO` | NEO-E1 pseudo-layer |
+| 15 | `E1_TRIPLE` | NEO-E1 triple-modifier state |
+
+Later integration of the existing NEO-DE implementation must respect this allocation. Extend its layer 5 only for the approved manufacturer functions and leave layer 6 reserved. Any necessary deviation requires separate user approval.
+
+## 3. Operating-mode selection
+
+### 3.1 Default-layer translation
+
+The physical Mac/Windows switch is authoritative. Mac selects NEO-DE and Windows selects NEO-E1. Preserve the [board DIP-switch implementation](keyboards/keychron/v6_max/v6_max.c) and the [manufacturer-owned diagnostic callback](keyboards/keychron/common/factory_test.c). Do not replace the driver, poll for mode changes or maintain redundant operating-mode state.
+
+Translate the board's Windows default-layer request from physical layer 2 to 8 in a keymap-local `default_layer_state_set_modules()`. Match exact masks. The translation must be idempotent.
+
+| Requested mask | Effective mask |
+|---|---|
+| `0x0001` | `0x0001` |
+| `0x0004` | `0x0100` |
+| `0x0100` | `0x0100` |
+| All other masks, including combinations | Unchanged |
+
+[QMK default-layer processing](quantum/action_layer.c) passes the translated mask to `default_layer_state_set_kb()`. Preserve the [Keychron notification](keyboards/keychron/common/state_notify.c) and the original `default_layer_state_set_user()` unless a later approved requirement needs that user callback. Notification occurs before the user callback and before QMK commits the new default. Translating in the module hook ensures Keychron reports the effective index. Ordinary active-layer changes use the separate `layer_state_set()` path and never undergo this translation. Physical layer 2 therefore remains available as `DE_LAYER_3`.
+
+### 3.2 Linkage contract
+
+Define the module callback as a strong symbol in a separate keymap-local C compilation unit. Keep the weak declaration from [action_layer.h](quantum/action_layer.h) out of that unit, including through indirect includes. Inheriting it can make the override weak and leave selection dependent on link order. Preserve this separation during refactoring.
+
+The verified callback takes and returns `uint16_t`. In a QMK-aware compilation unit, use compile-time type assertions to check compatibility with the actual `layer_state_t`. On upstream integration, recheck the signature, layer-state type, linked symbol binding, execution order and possible conflicts with new module implementations.
+
+### 3.3 Initialization and persistence
+
+Mode selection is volatile. [QMK startup](quantum/keyboard.c) reads the stored default first. [DIP initialization](quantum/dip_switch.c) then forces a physical reading that determines the effective mode. The Keychron wireless wake path also initializes the switch.
+
+Keep the existing eight-bit default-layer EEPROM bitmask representation. Never persist the translated layer 8 mask through that field or enable `DEFAULT_LAYER_STATE_IS_VALUE_NOT_BITMASK` for this purpose. No storage migration is required for translation.
+
+The existing factory reset saves a full runtime `layer_state_t` before configuration initialization and restores it through `default_layer_set()`. The translated layer 8 mask survives that round trip without truncation. This describes runtime mode restoration only. Factory reset can erase persistent configuration.
+
+## 4. Verified feasibility evidence
+
+- **8.6.1a.** A temporary stock non-VIA build compiled and linked with manufacturer RAW HID and dynamic debounce retained.
+- **8.6.1b.** The temporary sixteen-layer `layer_probe` build compiled and linked. Active and default states were both 16 bits. Matrix assignments occupied 4,032 bytes and encoder assignments 64 bytes, totalling 4,096 bytes. Translation occupied 10 bytes of code and required no extra persistent storage.
+- The linked ELF showed a strong module callback and disassembly confirmed translation before manufacturer notification. DIP-switch diagnostics, RAW HID and dynamic debounce remained structurally intact. Neither probe changed shared or board-specific manufacturer source.
+- Deterministic host tests verified translation and idempotence for all 65,536 masks. All 512 combinations of stored default byte and switch position passed, including independent active-layer 2 selection, diagnostic reporting and simulated default-layer restoration.
+
+These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
+
+## 5. Outstanding implementation and validation
+
+- Define modifier-driven active-layer selection and state management separately. Address mode changes with held keys, transport changes, disconnects, suspend and wake.
+- Verify Launcher access to manufacturer settings without VIA and interpretation of physical default layer 8.
+- Integrate protected factory reset without a dedicated Fn key and investigate factory lighting-test access. Preserve diagnostics and recovery.
+
+### 8.6.8 — Deployment, Persistence & Recovery
+
+Resolve these blockers before the first deployment. Architecture approval does not authorize deployment or flashing.
+
+- Establish backup and recovery of the installed custom firmware and independently back up and preserve manufacturer configuration. Verify safe bootloader entry and rollback, including configuration restoration.
+- Investigate the observed flat binary overlap with the emulated EEPROM sector at `0x08004000–0x08007FFF`. The probe binary contained zero padding across this range. Unchanged logical offsets alone cannot protect settings during programming.
+- Verify the eventual flashing utility's actual erase and programming ranges. Evaluate address-based formats such as Intel HEX or ELF for preserving the sector, including whether the utility erases gaps or performs a mass erase. Confirm preservation before relying on any format.
