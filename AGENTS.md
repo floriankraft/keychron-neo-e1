@@ -61,15 +61,12 @@ These instructions govern downstream project development. Apply upstream submiss
 
 ## 5. Testing and Validation
 
-Every functional change should be validated using appropriate tests.
+Use systematic manual testing on the physical keyboard as the primary functional verification method after authorized deployment. Step 8.6.6, permanent automated test infrastructure and the interactive keyboard emulator are postponed. Reconsider them after the primary firmware is stable.
 
 - Before building or testing, check for side effects such as automatic submodule synchronization. Never silently initialize, synchronize, update or replace dependencies or submodules.
-- Compile the firmware after implementation changes.
-- Use QMK testing facilities where applicable. Isolated project-specific tests may live outside the keymap when QMK test discovery or integration requires it.
-- Add automated tests for custom logic whenever practical.
-- Design custom logic to be testable independently of physical hardware where practical.
-- Investigate interactive firmware testing without flashing the physical keyboard.
-- Distinguish between successful compilation, automated testing and hardware validation.
+- Compile after implementation changes. Retain compile-time assertions, targeted static checks and ELF inspection where linkage or configuration requires it. A successful build alone establishes no functional correctness.
+- Once the primary mappings are complete, exhaustively validate every implemented character assignment and all 100 fixed sequence descriptors against the approved specifications and reference snapshots. Use a one-time check outside the repository without adding permanent infrastructure.
+- Small temporary checks are permitted to resolve specific implementation issues or verify safety-critical invariants. Report which checks ran and which hardware checks remain pending.
 - Verify and report firmware behaviour, HID output and host-side E1 character generation separately.
 - Never claim that hardware behaviour has been verified unless it has actually been tested.
 
@@ -99,7 +96,7 @@ For each implementation task:
 3. Identify uncertainties, dependencies and potential side effects.
 4. Obtain all required approvals.
 5. Implement the smallest coherent change.
-6. Compile and perform appropriate tests.
+6. Compile and perform the applicable checks in Section 5.
 7. Summarize the changes, test results and remaining limitations.
 
 Do not implement unrelated functionality without being asked.
@@ -162,6 +159,6 @@ Do not change functional requirements merely to simplify implementation.
 
 ## 10. Reference Snapshots
 
-Use reference snapshots only for temporary development analysis. Keep firmware builds and runtime independent of them. The finished firmware, functional specification and tests must suffice for maintenance.
+Use reference snapshots only for temporary development analysis. Keep firmware builds and runtime independent of them. The finished firmware and project documentation must suffice for maintenance without the snapshots or temporary checks.
 
 Fresh clones intentionally omit some snapshots. If a task needs a missing file, consult the README in its reference directory and ask the user to provide it. Never silently substitute versions or force-add ignored files.

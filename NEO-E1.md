@@ -437,11 +437,11 @@ Verification shall distinguish between:
 - Resulting host-side characters and actions.
 - Physical keyboard and wireless behaviour.
 
-Automated tests shall be used wherever practical.
+Use systematic manual testing on the physical keyboard as the primary functional verification method after authorized deployment. Report build and static verification separately from observed behaviour on hardware and Windows E1.
 
-Interactive testing and physical hardware validation shall complement automated tests.
+Once the primary mappings are implemented, perform a one-time exhaustive comparison against this specification, the approved architecture and the reference snapshots. Verify each physical position and logical selection, exact Unicode outputs, all 18 interactive activations and both strokes of every one of the 100 fixed descriptors from the applicable neutral state. Account explicitly for approved deviations and report discrepancies.
 
-The finished firmware, functional specification and tests shall be sufficient for future maintenance without requiring the original analysis snapshots.
+Permanent automated test infrastructure and the interactive keyboard emulator are postponed with step 8.6.6. They may be reconsidered after the primary firmware is stable. The finished firmware and project documentation shall suffice for maintenance without the original snapshots or temporary checks.
 
 Reference snapshots must not become build or runtime dependencies.
 
@@ -459,7 +459,7 @@ Reference snapshots are development and analysis material, not firmware dependen
 
 ## 12. Functional status and outstanding work
 
-The main keyboard functional specification is complete for architecture design. Implementation, Windows behaviour and hardware operation have yet to be verified. Section 3 governs unambiguous original assignments. Further deviations remain subject to Section 8.
+The main keyboard functional specification is complete for implementation. Implementation, Windows behaviour and hardware operation have yet to be verified. Section 3 governs unambiguous original assignments. Further deviations remain subject to Section 8.
 
 Development guidelines and approval requirements are defined in `AGENTS.md`.
 
@@ -482,11 +482,11 @@ Evaluate exact lock LED colour components on hardware. Finalize keycap legends, 
 ### 12.3 Architecture decisions
 
 - Complete recovery planning and persistent configuration safeguards before deployment.
-- Interactive firmware testing and the verification approach for Section 10.
+- Confirm interim Mac-switch behaviour while the NEO-DE typing assignments remain deferred.
 
 ### 12.4 Outstanding validation
 
 - Verify character output, interactive dead keys and fixed sequences on native Windows E1. Include pending dead keys, once-per-press output, overlapping characters, duplicate host identities and numeric input during selection.
 - Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
-- Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.
+- Test NEO-E1 and the approved interim switch behaviour on hardware, then test NEO-DE when integrated. Cover USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.
 - Check held actions across mode and host transitions, interrupted sequences, pairing overlaps, first wake events, simultaneous lock indications and manufacturer status priority. Verify protected maintenance eligibility, cancellation timing, single execution, diagnostic colour cycling and exit without host navigation.

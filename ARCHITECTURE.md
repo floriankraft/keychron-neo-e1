@@ -10,6 +10,38 @@ Use native QMK layer resolution, source-layer caching for ordinary press/release
 
 QMK searches active and default layers together, highest first, and ultimately falls back to physical layer 0. Use `KC_TRNS` only for deliberate inheritance and `KC_NO` for intentional blanks. Explicitly define all required assignments and blanks on `E1_BASE` to prevent unintended fallback into `DE_BASE`. Check encoder inheritance as well as matrix keys.
 
+### 1.1 Approved source organization
+
+Keep the custom keymap flat under `keyboards/keychron/v6_max/iso_encoder/keymaps/`.
+
+```text
+neo_e1/
+├── keymap.c
+├── rules.mk
+├── config.h
+├── indicators.h
+├── neo_keys.h
+├── neo_state.h
+├── neo_state.c
+├── neo_output.h
+├── neo_output.c
+├── neo_integration.c
+└── neo_default_layer.c
+```
+
+| File | Responsibility |
+|---|---|
+| `keymap.c` | All sixteen compiled physical layers and explicit encoder maps. QMK includes this file through keymap introspection. |
+| `rules.mk` | Disable VIA locally, register the four additional C units through `SRC +=` and include the late configuration header under Section 6.4. |
+| `config.h`, `indicators.h` | Keymap-local manufacturer configuration, including private maintenance identities and host Caps indication suppression in the former and late wireless LED overrides in the latter. |
+| `neo_keys.h` | Shared layer identifiers, custom keycodes and E1 aliases. |
+| `neo_state.c`, `neo_state.h` | Own the six physical modifier bits and local locks. Derive logical selection and apply QMK overlays through a small state interface. |
+| `neo_output.c`, `neo_output.h` | Own contextual output, fixed E1 descriptors, shortcuts, generated modifiers and transformed, suppressed and retired HID actions. Expose processing, reconciliation and retirement operations. |
+| `neo_integration.c` | Coordinate state and output through QMK callbacks. Own event routing, manufacturer integration, lifecycle observations, RGB indications and protected maintenance coordination. |
+| `neo_default_layer.c` | Isolate the strong early translation callback under Section 3.2. |
+
+Integration coordinates both modules. Output may query state. State stays independent of output and E1 behaviour. Give each mutable state category one authoritative owner and retain native QMK and Keychron ownership where applicable. Use small direct C interfaces and private static helpers. Finalize internal ownership records and helper signatures during implementation. Avoid additional frameworks, generic layout backends and unnecessary files.
+
 ## 2. Final physical allocation
 
 Both operating modes have eight contiguous layers in identical relative order. Use descriptive identifiers and explicit invariants. The constant group offset of eight may be used where it simplifies implementation.
@@ -158,7 +190,7 @@ Keep manufacturer sleep management and thresholds. The MCU inactivity timer and 
 
 ### 6.2 Lifecycle boundaries
 
-Apply [the transition matrix](NEO-E1.md#55-mode-host-and-power-transitions) using the existing integration points. Keep all Neo state volatile. Leave source organization to step 8.6.5.
+Apply [the transition matrix](NEO-E1.md#55-mode-host-and-power-transitions) using the existing integration points. Keep all Neo state volatile. Use the ownership boundaries in Section 1.1.
 
 | Integration point | Responsibility |
 |---|---|
@@ -235,6 +267,10 @@ Release applicable recognition identities on cancellation and clean up on physic
 These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
 
 ## 8. Outstanding implementation and validation
+
+Prioritize a buildable primary NEO-E1 with the approved main keyboard, basic physical keypad and manufacturer integration. Reserve layers 0–7 for later NEO-DE integration without inventing typing assignments. Confirm interim Mac-switch behaviour before implementing it. Defer the advanced keypad repertoire, its 19 unresolved characters and final keycap design.
+
+Postpone step 8.6.6, permanent automated test infrastructure and the interactive emulator until the primary firmware is stable enough to reconsider them. Follow [AGENTS.md §5](AGENTS.md#5-testing-and-validation) for builds, compile-time assertions, focused static checks and necessary ELF inspection. Perform the one-time exhaustive mapping and descriptor audit in [NEO-E1.md §10](NEO-E1.md#10-verification-and-acceptance) on the implemented layout. Systematic manual testing on hardware is the primary functional check after authorized deployment.
 
 - Verify protected maintenance disarming against actual callback ordering and hardware transition timing. Verify lifecycle reconciliation with held keys, stale releases, connection changes, suspend and wake.
 - Test output ownership, USB backpressure, wireless queue saturation, report loss and Windows timing in neutral and pending E1 states. Connection changes can leave queued reports insufficiently isolated and releases undelivered. Wake events may never reach the host.
