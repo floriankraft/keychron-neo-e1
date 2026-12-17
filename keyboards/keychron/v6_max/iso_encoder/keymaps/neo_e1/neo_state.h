@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+bool neo_physical_triple_held(void);
 bool neo_shift_held(void);
 bool neo_caps_locked(void);
 bool neo_mod4_locked(void);

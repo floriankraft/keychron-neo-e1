@@ -163,9 +163,16 @@ enum neo_keycode {
 #define E1_ID(id, first, second) id,
     E1_SEQUENCES(E1_ID)
 #undef E1_ID
+    NEO_RESET_HOLD,
+    NEO_LIGHT_HOLD,
+    NEO_LIGHT_CYCLE,
+    NEO_LIGHT_EXIT,
+
     NEO_SEQUENCE_FIRST = E1_PERMILLE,
     NEO_SEQUENCE_LAST  = E1_CAP_THETA,
 };
 
 _Static_assert(IS_QK_USER((int)NEO_LSFT) && IS_QK_USER((int)NEO_SEQUENCE_LAST), "Neo keycodes exceed QMK user range");
 _Static_assert(NEO_SEQUENCE_LAST - NEO_SEQUENCE_FIRST + 1 == 100, "Expected 100 fixed E1 sequences");
+
+_Static_assert(NEO_LIGHT_EXIT < FN_KEY_3, "Neo keycodes overlap private factory inputs");
