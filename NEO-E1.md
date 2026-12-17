@@ -107,7 +107,7 @@ Each operating mode shall conceptually accommodate six logical Neo layers.
 
 Logical Neo layers must not be assumed to correspond directly to physical QMK layers.
 
-Physical QMK layer allocation and sharing remain subject to architecture analysis. Define the custom layout exclusively in version-controlled firmware source in both modes.
+See [ARCHITECTURE.md §2](ARCHITECTURE.md#2-final-physical-allocation) for the approved physical allocation. Define the custom layout exclusively in version-controlled firmware source in both modes.
 
 ### 5.4 NEO-E1 locks
 
@@ -132,9 +132,15 @@ Prefer standard QMK mechanisms for layers, modifiers and other keyboard function
 
 Prefer a direct native E1 key combination. The firmware may also send a fixed sequence of native E1 keystrokes to produce an individual character, including a dead key followed by a predetermined input. Do not emulate characters unavailable through native E1 sequences.
 
+Emit each of the 100 fixed sequences once per physical press. Holding the key does not repeat the character and release has no effect. Direct characters retain native host repeat where compatible. Use no firmware character repeat timers.
+
+Preserve rapid typing and compatible rollover. When generated modifiers conflict, prioritize the newly pressed character without waiting for earlier releases or dropping the new input. The earlier character may stop repeating or be retired. Retire an earlier identical host key where necessary for a new stroke. Never automatically replay it or let its later physical release affect a newer action.
+
+A verified fixed sequence assumes its applicable neutral starting state. If a native dead key is already pending, accept Windows E1's interpretation. Never detect, mirror or neutralize that state or inject Escape, Backspace or Space to clear it.
+
 ### 6.2 Interactive dead keys
 
-Activate the native E1 dead-key function and let Windows E1 interpret subsequent input using its original composition semantics. Differences between the E1 and Neo2 composition repertoires are an accepted architectural limitation.
+Activate each of the 18 interactive functions once per physical press. Holding does not reactivate it. Deliberate repeated presses remain possible. Let Windows E1 interpret subsequent input using its original composition semantics. Differences between the E1 and Neo2 composition repertoires are an accepted architectural limitation.
 
 Do not implement firmware-managed dead-key state, a custom composition engine, composition lookup tables or XCompose emulation.
 
@@ -172,7 +178,9 @@ Adopt the official Neo2 layer 4 and Shift+Mod4 pseudo-layer assignments on the m
 
 Use ordinary QMK navigation and editing keycodes wherever possible. Preserve host Shift for pseudo-layer navigation and editing except where an explicit action specifies its own modifiers. Pressing or releasing Shift during held cursor movement shall start or stop selection without interrupting movement. Prefer held HID keys and host-generated repeat. Preserve the correct key release across modifier and layer changes. Do not introduce custom navigation repeat timers.
 
-Send Undo as German E1 Ctrl+Z (`C(DE_Z)`, physical QWERTZ Z, QMK `KC_Y`) and Redo as Ctrl+Y (`C(DE_Y)`, physical QWERTZ Y, QMK `KC_Z`). Redo depends on application support for Ctrl+Y. Do not add application-specific switching.
+If shifted navigation conflicts with unshifted integrated numeric input, prioritize correct numbers. Keep the navigation identity held, suspend generated selection Shift as necessary and restore the appropriate Shift when the conflict ends. Applications may observe unshifted movement during that interval.
+
+Send Undo as German E1 Ctrl+Z (`C(DE_Z)`, physical QWERTZ Z, QMK `KC_Y`) and Redo as Ctrl+Y (`C(DE_Y)`, physical QWERTZ Y, QMK `KC_Z`). Complete each shortcut once per physical press without repeat. Release generated Ctrl at completion and preserve independently held Ctrl. Redo depends on application support for Ctrl+Y. Do not add application-specific switching.
 
 ### 6.5 NEO-E1 shortcuts and host modifiers
 
@@ -394,7 +402,7 @@ Assign the 21 approved manufacturer controls to individual keypad positions. Fin
 
 ### 12.3 Architecture decisions
 
-- Physical QMK layers, operating-mode integration, manufacturer configuration access, practical Launcher compatibility and protection of persistent configuration.
+- Remaining operating-mode integration, manufacturer configuration access, practical Launcher compatibility and protection of persistent configuration.
 - Lock handling during mode switches, disconnects, transport changes and suspend/wake.
 - Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration.
 - Secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration.
@@ -402,6 +410,6 @@ Assign the 21 approved manufacturer controls to individual keypad positions. Fin
 
 ### 12.4 Outstanding validation
 
-- Verify character output, interactive dead keys and fixed sequences on native Windows E1.
+- Verify character output, interactive dead keys and fixed sequences on native Windows E1. Include pending dead keys, once-per-press output, overlapping characters, duplicate host identities and numeric input during selection.
 - Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
 - Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.

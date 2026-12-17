@@ -1,6 +1,6 @@
 # Neo-E1 firmware architecture
 
-This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–4 record approved decisions. Section 5 records feasibility evidence. Section 6 tracks outstanding work.
+This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–5 record approved decisions. Section 6 records feasibility evidence. Section 7 tracks outstanding work.
 
 ## 1. Compiled layer architecture (A2)
 
@@ -115,17 +115,51 @@ Use QMK's native source-layer cache to preserve the original compiled assignment
 
 Investigate `dip_switch_update_mask_user()` first for reconciliation after the individual switch handler commits the new default. Its integration still requires verification. Keep the early module callback in Section 3 limited to translation.
 
-## 5. Verified feasibility evidence
+## 5. E1 character output
+
+### 5.1 Compiled actions
+
+Reuse [German QMK aliases](quantum/keymap_extras/keymap_german.h) for verified host identities and keep a small set of additional E1 aliases local to the keymap. Prefer ordinary and modified QMK keycodes where their behaviour suffices. Distinguish an interactive native dead-key activation from the same stroke used as part of a fixed printable action.
+
+Allocate one descriptive custom keycode per fixed character in a contiguous block. Use the full inclusive `QK_USER` through `QK_USER_MAX` allocation. Check bounds at compile time, including the last allocated identifier. The narrower `IS_USER_KEYCODE()` predicate does not cover this range. Index a constant descriptor table by offset from the first sequence identifier. Check identifier order, coverage and table length against the block at compile time, for example by deriving both from one list.
+
+```c
+typedef struct {
+    uint16_t first;
+    uint16_t second;
+} e1_sequence_t;
+```
+
+Each entry specifies two predetermined native output strokes. Leave composition to Windows. Use no general position-based character resolver, composition engine, runtime reference data or custom Unicode input method.
+
+### 5.2 Execution
+
+Apply [the functional output rules](NEO-E1.md#61-individual-character-output) and validate the entire action, including shortcut eligibility, before sending the first stroke. Execute both completed strokes synchronously through native QMK stroke and report APIs with no initial artificial inter-stroke delay. Scope temporary modifiers to the action and reconcile generated modifiers on completion. Consume the later physical release. Use the same once-per-press discipline for single interactive activations and completed Undo and Redo shortcuts.
+
+Zero configured tap delay still permits blocking transport submission and asynchronous delivery. Do not add a general macro engine, scheduler or application-level output queue. Additional timing or buffering requires concrete evidence and approval.
+
+### 5.3 Context and ownership
+
+Keep native QMK resolution and source-layer caching. For eligible local Caps Lock actions select from compiled lower/upper pairs, including the distinct E1 identities of `ß` and `ẞ`. Resolve ordinary layer 1 and 2 shortcuts from the compiled Neo base assignment with genuine physical Shift. Suppress incompatible higher-layer output before any synthetic stroke. Preserve native navigation identities and host repeat. Pass manufacturer actions through their existing handlers.
+
+Distinguish independently held Ctrl, left Alt and GUI from generated held-action modifiers, temporary stroke modifiers and dynamic navigation Shift. Generated Ctrl and AltGr never establish shortcut intent. Where native handling falls short, use a small shared reconciliation mechanism. Preserve independent modifiers throughout. Never indiscriminately clear or restore complete masks or virtualize all modifiers.
+
+Track only the ownership needed for transformed, suppressed and retired actions, including their releases. Retire conflicting output before reusing a host identity. Reconcile navigation Shift dynamically, including suspension and restoration during conflicting numeric input. Keep the record layout an implementation detail. Avoid a second source-layer cache or a full matrix-wide output structure.
+
+## 6. Verified feasibility evidence
 
 - **8.6.1a.** A temporary stock non-VIA build compiled and linked with manufacturer RAW HID and dynamic debounce retained.
 - **8.6.1b.** The temporary sixteen-layer `layer_probe` build compiled and linked. Active and default states were both 16 bits. Matrix assignments occupied 4,032 bytes and encoder assignments 64 bytes, totalling 4,096 bytes. Translation occupied 10 bytes of code and required no extra persistent storage.
 - The linked ELF showed a strong module callback and disassembly confirmed translation before manufacturer notification. DIP-switch diagnostics, RAW HID and dynamic debounce remained structurally intact. Neither probe changed shared or board-specific manufacturer source.
 - Deterministic host tests verified translation and idempotence for all 65,536 masks. All 512 combinations of stored default byte and switch position passed, including independent active-layer 2 selection, diagnostic reporting and simulated default-layer restoration.
+- **8.6.3.** Reference analysis found 260 printable main-keyboard assignments covering 222 unique characters. Of these assignments, 160 are direct and 100 use two strokes. None requires more. All 18 interactive activations are structurally available. Raw descriptors occupy about 400 bytes. The 448 user values accommodate an estimated minimum of 107 identifiers (100 sequences, six modifiers and the Tab lock).
+- Isolated host tests demonstrated premature loss of shared weak modifiers and release of an already held identical HID key by a generated stroke. These failures motivate the limited ownership in Section 5.3.
 
 These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
 
-## 6. Outstanding implementation and validation
+## 7. Outstanding implementation and validation
 
+- Verify output ownership and release ordering under rollover, USB backpressure, wireless queue saturation, report loss and native Windows timing. Test neutral and pending E1 dead-key states.
 - Verify post-switch reconciliation and address mode changes with held keys, transport changes, disconnects, suspend and wake.
 - Verify Launcher access to manufacturer settings without VIA and interpretation of physical default layer 8.
 - Integrate protected factory reset without a dedicated Fn key and investigate factory lighting-test access. Preserve diagnostics and recovery.
