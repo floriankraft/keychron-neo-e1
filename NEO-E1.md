@@ -25,10 +25,10 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Mac position of the physical operating-system switch.
 - Requires the standard German keyboard layout on the host.
 - Initially based on the user's existing custom NEO-DE firmware.
-- Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Reserve the rest of layer 5 and all of layer 6 for potential future use.
+- Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Keep the shared Tab lock gesture. Reserve the rest of layer 5 and all of layer 6 for potential future use.
 - Reuse the existing implementation wherever practical.
-- Preserve its existing typing behaviour.
-- Beyond the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
+- Preserve its existing typing behaviour subject to the shared requirements in Sections 5 and 7.
+- Beyond shared modifiers, locks, indicators, lifecycle behaviour and the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
 - Feature parity with NEO-E1 is explicitly not required.
 - Integrate NEO-DE after establishing a functional NEO-E1 implementation.
 
@@ -109,9 +109,9 @@ Logical Neo layers must not be assumed to correspond directly to physical QMK la
 
 See [ARCHITECTURE.md §2](ARCHITECTURE.md#2-final-physical-allocation) for the approved physical allocation. Define the custom layout exclusively in version-controlled firmware source in both modes.
 
-### 5.4 NEO-E1 locks
+### 5.4 Shared volatile locks
 
-Maintain two independent firmware-local Boolean states for Caps Lock and Mod4 Lock. Both are volatile. Start with both off after power-on or firmware reset, preserve them during ordinary operation and never store them in EEPROM.
+Apply the same lock semantics in NEO-E1 and NEO-DE. Maintain two independent firmware-local Boolean states for Caps Lock and Mod4 Lock. Both are volatile. Start with both off after power-on or firmware reset, preserve them during ordinary operation and never store them in EEPROM.
 
 **Caps Lock.** Hold both physical Shift keys together to toggle Caps Lock. Invert case selection only for eligible alphabetic assignments on layers 1 and 2. Preserve logical layer selection. Leave digits, punctuation, dead keys and all higher-layer assignments, including Greek letters, unchanged.
 
@@ -123,6 +123,25 @@ Host Caps Lock must remain disabled during NEO-E1 operation. The Neo gesture sen
 - Press Tab while holding Shift and Mod3. Preserve this action on logical layer 5 and in the triple-modifier state so the same gesture can also unlock Mod4. Consume the locking Tab press and its release without sending Tab to the host.
 
 **Physical locking chords.** Toggle the corresponding lock immediately when the second physical Shift or Mod4 key becomes held. Toggle once per chord activation. Releasing either member breaks the chord. Only re-establishing the chord can trigger it again. Derive momentary behaviour from the physical keys that remain held.
+
+### 5.5 Mode, host and power transitions
+
+| Transition | Physical Neo modifiers | Local locks | Held HID output | Overlay |
+|---|---|---|---|---|
+| Ordinary operation | Preserve | Preserve | Preserve | Recompute normally |
+| Operating-mode change | Preserve | Preserve | Preserve original ownership | Recompute for new mode |
+| Cable power change with unchanged wireless host | Preserve | Preserve | Preserve | Preserve |
+| Transport change | Preserve physical state | Preserve | Retire existing output | Recompute |
+| Bluetooth host-slot change | Preserve physical state | Preserve | Retire existing output | Recompute |
+| Pairing or connection loss | Preserve physical state | Preserve | Retire existing output | Recompute |
+| Reconnection | Preserve valid physical state | Preserve | Require fresh presses | Recompute |
+| USB suspend/resume | Reconcile with physical state | Preserve | Require fresh host-action presses | Recompute |
+| Wireless MCU sleep/wake | Empty momentary state after genuine wake | Preserve | Clear ownership | Recompute |
+| Power-on or firmware reset | Clear | Clear | Clear | Read physical switch |
+
+Switching typing modes preserves all six physical modifier positions, independently held shortcut modifiers and valid manufacturer gestures. Held characters can continue repeating their original host identities until released. Apply the new mode to fresh presses. Never replay held characters or retrigger a locking gesture on a switch or repeated switch reading.
+
+Across host boundaries, require fresh presses for retired characters and shortcut modifiers. Continue layer selection from valid physical Neo modifiers. Ignore stale host-action releases without disrupting newer input. Preserve valid manufacturer holds and releases. Delivery to a lost host is best effort. Never replay interrupted sequences or try to repair the host's pending composition state.
 
 ## 6. Implementation Priorities
 
@@ -216,9 +235,17 @@ The physical operating-system switch is intentionally repurposed as described in
 
 Any additional conflicts between Neo2 behaviour and manufacturer functionality shall be identified and resolved explicitly.
 
-### 7.1 NEO-E1 lock indicators
+### 7.1 Shared local lock indicators
 
-The existing Caps Lock indicator at the physical Caps Lock (left Mod3) position shall show firmware-local Caps Lock. Both physical Mod4 keys shall indicate active Mod4 Lock. Both indications shall be visible together when both locks are active. Preserve unrelated manufacturer RGB functionality and prefer keymap-local integration.
+| Lock | Physical position | LED | Colour |
+|---|---|---:|---|
+| Local Caps Lock | Caps Lock / left Mod3 | 61 | Blue |
+| Local Mod4 Lock | Left Mod4 / ISO extra key | 79 | Red |
+| Local Mod4 Lock | Right Mod4 / AltGr | 99 | Red |
+
+Blue and red follow the Neo Shift and Mod4 keycap concepts. Show both locks together at every active global RGB brightness level. Return inactive positions to ordinary lighting. Extinguish the indicators when RGB is disabled or the keyboard sleeps and restore applicable indications on wake. Preserve host Num Lock indication and suppress host Caps Lock indication.
+
+In descending priority, respect shutdown, critical battery and power management first, then factory reset and lighting diagnostics, wireless connection, pairing and battery status, local locks, and finally decorative and reactive effects.
 
 ### 7.2 Menu and shared manufacturer controls
 
@@ -226,22 +253,59 @@ Restore the Neo2 Menu position between right GUI and right Ctrl as the Windows c
 
 Use logical layer 5 on the 17 keypad switches and four keys above them in both modes. Shift+Mod3 selects it when effective Mod4 is off. Apply Section 5 without bypassing Mod4 Lock. A separate manufacturer activation gesture requires explicit approval.
 
-| Category | Functions | Count |
-|---|---|---:|
-| Wireless | Bluetooth hosts 1–3 with selection and long-press pairing, 2.4 GHz receiver pairing by long press | 4 |
-| Battery | Battery level indication | 1 |
-| RGB | Toggle, next/previous effect, increase/decrease brightness, hue, saturation and speed | 11 |
-| Multimedia | Previous track, play/pause, next track | 3 |
-| Display | Increase/decrease display brightness | 2 |
-| **Total** | | **21** |
+| Physical position | Matrix | Function | Keycode |
+|---|---|---|---|
+| F13 / upper 1 | 0,17 | Bluetooth host 1 | `BT_HST1` |
+| F14 / upper 2 | 0,18 | Bluetooth host 2 | `BT_HST2` |
+| F15 / upper 3 | 0,19 | Bluetooth host 3 | `BT_HST3` |
+| F16 / upper 4 | 0,20 | 2.4 GHz pairing | `P2P4G` |
+| Num Lock | 1,17 | RGB toggle | `UG_TOGG` |
+| Divide | 1,18 | Previous RGB effect | `UG_PREV` |
+| Multiply | 1,19 | Next RGB effect | `UG_NEXT` |
+| Minus | 1,20 | Battery indication | `BAT_LVL` |
+| 7 | 2,17 | Hue increase | `UG_HUEU` |
+| 8 | 2,18 | Saturation increase | `UG_SATU` |
+| 9 | 2,19 | Effect speed increase | `UG_SPDU` |
+| 4 | 3,17 | Hue decrease | `UG_HUED` |
+| 5 | 3,18 | Saturation decrease | `UG_SATD` |
+| 6 | 3,19 | Effect speed decrease | `UG_SPDD` |
+| Plus | 3,20 | RGB brightness increase | `UG_VALU` |
+| 1 | 4,17 | Previous track | `KC_MPRV` |
+| 2 | 4,18 | Play/pause | `KC_MPLY` |
+| 3 | 4,19 | Next track | `KC_MNXT` |
+| Zero | 5,17 | Display brightness decrease | `KC_BRID` |
+| Decimal | 5,19 | Display brightness increase | `KC_BRIU` |
+| Enter | 5,20 | RGB brightness decrease | `UG_VALD` |
 
-Retain the original keycodes, handlers, pairing timers and transport conditions wherever possible. Preserve the encoder's counterclockwise, clockwise and press actions as volume down, volume up and mute. Preserve secondary brightness down, brightness up and RGB toggle on the same controls. Associate these with logical layer 5 subject to architecture feasibility.
+```text
++---------+---------+---------+---------+
+| BT1 *   | BT2 *   | BT3 *   | 2.4G *  |
++---------+---------+---------+---------+
 
-Ordinary Windows shortcuts provide Task View and File Explorer access, so dedicated macros are no longer required. Redundant original Fn paths need not be retained. Keep retail demonstration support in manufacturer source without providing a dedicated activation in the custom layout.
++---------+---------+---------+---------+
+| RGB on/ | Effect- | Effect+ | Battery |
+| off     |         |         |         |
++---------+---------+---------+---------+
+| Hue+    | Sat+    | Speed+  |         |
++---------+---------+---------+ RGB+    |
+| Hue-    | Sat-    | Speed-  |         |
++---------+---------+---------+---------+
+| Prev    | Play/II | Next    |         |
++---------+---------+---------+ RGB-    |
+| Display-          | Display+|         |
++-------------------+---------+---------+
+* Hold for pairing
+```
+
+Preserve base F13–F16 and ordinary keypad functions. The physical transport switch remains authoritative. Bluetooth slots select on press. Hold the corresponding wireless key for more than two seconds to request pairing in the selected transport. A short 2.4 GHz press does not switch transports. Retain the manufacturer's battery display during wireless operation without USB power, RGB mode restrictions and native consumer-control behaviour.
+
+Wireless status follows the four upper controls in both modes. Bluetooth hosts 1–3 use LEDs 16–18 respectively and 2.4 GHz uses LED 19. Preserve the existing status colours, animations and timing, the battery animation on LEDs 21–30 and all low-battery indications.
+
+Use the secondary encoder exclusively on logical layer 5 in both modes. Counterclockwise, clockwise and press decrease RGB brightness, increase it and toggle RGB respectively. Elsewhere these actions decrease volume, increase it and mute. Omit separate volume keys, dedicated Task View and Explorer macros and redundant Fn paths.
 
 ### 7.3 Maintenance and recovery
 
-Preserve factory reset with deliberate protection against accidental activation. Preserve bootloader access and recovery. Investigate retaining the factory lighting test during architecture analysis. Defer exact maintenance gestures and integration to that analysis. Change shared manufacturer code only if necessary and explicitly approved.
+Preserve protected access to manufacturer factory reset and the lighting test. Ordinary typing must never activate reset. Keep the retail demonstration implementation without an activation gesture. Preserve independent hardware bootloader and recovery paths. Exact maintenance gestures await approval.
 
 ### 7.4 Keys above the navigation cluster
 
@@ -343,7 +407,7 @@ Final character assignments and intentional deviations shall be established befo
 
 Visually distinguish dead keys that provide significant additional character selection. Explore dedicated symbols for the Extra selector, Greek character selection, phonetic character selection and other relevant functions. Also explore showing selected useful dead-key transformations directly on the corresponding character keycaps.
 
-Show the manufacturer controls clearly on the custom keycaps and distinguish functions requiring a long press. Their final symbols, colours and positions remain open.
+Show all 21 controls on their assigned keycaps and explicitly mark hold-to-pair on the four upper keys. Graphical legends, typography, colours and legend placement remain open.
 
 Keep legends readable and avoid excessive visual complexity. Any colours used for additional functions shall be distinguishable from the existing layer colours. Final symbols, colours and supplementary legends remain undecided.
 
@@ -398,14 +462,11 @@ Once the main keyboard is functional and stable, review the extended Neo2 keypad
 
 ### 12.2 Remaining layout and keycap decisions
 
-Assign the 21 approved manufacturer controls to individual keypad positions. Finalize keycap legends, symbols, colours and positioning under Section 9.
+Evaluate exact lock LED colour components on hardware. Finalize keycap legends, symbols, colours and positioning under Section 9.
 
 ### 12.3 Architecture decisions
 
-- Remaining operating-mode integration, manufacturer configuration access, practical Launcher compatibility and protection of persistent configuration.
-- Lock handling during mode switches, disconnects, transport changes and suspend/wake.
-- Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration.
-- Secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration.
+- Select protected reset and lighting-test gestures. Complete recovery planning and persistent configuration safeguards before deployment.
 - Interactive firmware testing and the verification approach for Section 10.
 
 ### 12.4 Outstanding validation
@@ -413,3 +474,4 @@ Assign the 21 approved manufacturer controls to individual keypad positions. Fin
 - Verify character output, interactive dead keys and fixed sequences on native Windows E1. Include pending dead keys, once-per-press output, overlapping characters, duplicate host identities and numeric input during selection.
 - Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
 - Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.
+- Check held actions across mode and host transitions, interrupted sequences, pairing overlaps, first wake events, simultaneous lock indications and manufacturer status priority.

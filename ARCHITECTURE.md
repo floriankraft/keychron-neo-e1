@@ -1,6 +1,6 @@
 # Neo-E1 firmware architecture
 
-This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–5 record approved decisions. Section 6 records feasibility evidence. Section 7 tracks outstanding work.
+This document is authoritative for approved technical architecture and implementation principles. [NEO-E1.md](NEO-E1.md) defines functional behaviour and [AGENTS.md](AGENTS.md) governs development and approvals. Sections 1–6 record approved decisions. Section 7 records feasibility evidence. Section 8 tracks outstanding work.
 
 ## 1. Compiled layer architecture (A2)
 
@@ -33,7 +33,7 @@ Both operating modes have eight contiguous layers in identical relative order. U
 | 14 | `E1_PSEUDO` | NEO-E1 pseudo-layer |
 | 15 | `E1_TRIPLE` | NEO-E1 triple-modifier state |
 
-Later integration of the existing NEO-DE implementation must respect this allocation. Extend its layer 5 only for the approved manufacturer functions and leave layer 6 reserved. Any necessary deviation requires separate user approval.
+Later integration of the existing NEO-DE implementation must respect this allocation. Extend its layer 5 for the approved manufacturer functions and shared Tab lock gesture and leave layer 6 reserved. Any necessary deviation requires separate user approval.
 
 ## 3. Operating-mode selection
 
@@ -80,7 +80,7 @@ typedef struct {
 } neo_modifier_state_t;
 ```
 
-Give left and right Shift, left and right Mod3 and left and right Mod4 one independent bit each. Keep both locks as named Booleans. Derive each momentary modifier from either side of its pair. Effective Mod4 is momentary Mod4 XOR Mod4 Lock. Apply Caps Lock case inversion only as specified in [NEO-E1.md §5.4](NEO-E1.md#54-neo-e1-locks), independently of layer selection.
+Give left and right Shift, left and right Mod3 and left and right Mod4 one independent bit each. Keep both locks as named Booleans. Derive each momentary modifier from either side of its pair. Effective Mod4 is momentary Mod4 XOR Mod4 Lock. Apply Caps Lock case inversion only as specified in [NEO-E1.md §5.4](NEO-E1.md#54-shared-volatile-locks), independently of layer selection.
 
 Use committed QMK `default_layer_state` for the operating mode. Derive logical and physical selections as needed. Do not cache the mode, logical modifier flags or current Neo layer. Keep any output ownership information separate.
 
@@ -113,7 +113,9 @@ Compute the complete desired mask and call `layer_state_set()` only when it diff
 
 Use QMK's native source-layer cache to preserve the original compiled assignment across layer changes. Keep manufacturer presses and releases native wherever possible. Add ownership information only where a custom transformation or suppression genuinely needs it. Never maintain a second matrix-wide source-layer cache.
 
-Investigate `dip_switch_update_mask_user()` first for reconciliation after the individual switch handler commits the new default. Its integration still requires verification. Keep the early module callback in Section 3 limited to translation.
+Use `dip_switch_update_mask_user()` for post-switch reconciliation. The individual board handler sets the default through Section 3, QMK commits it, and the board calls the manufacturer diagnostic `dip_switch_update_user()` before the mask hook runs. The first manufacturer notification can briefly pair the new default with the previous overlay. A changed overlay produces a subsequent notification.
+
+Derive the desired overlay from the committed default and apply Section 4.3 without setting the default again. Initial detection and repeated forced readings, including wake, must be idempotent. Preserve all physical bits, both shared volatile locks, held ownership, independent shortcut modifiers and valid manufacturer events across typing-mode changes. Never synthesize lock edges. The same lock semantics apply to NEO-DE.
 
 ## 5. E1 character output
 
@@ -146,7 +148,68 @@ Distinguish independently held Ctrl, left Alt and GUI from generated held-action
 
 Track only the ownership needed for transformed, suppressed and retired actions, including their releases. Retire conflicting output before reusing a host identity. Reconcile navigation Shift dynamically, including suspension and restoration during conflicting numeric input. Keep the record layout an implementation detail. Avoid a second source-layer cache or a full matrix-wide output structure.
 
-## 6. Verified feasibility evidence
+## 6. Keychron integration
+
+### 6.1 Event routing and power
+
+Forward ordinary native actions and both edges of manufacturer controls through [Keychron's existing chain](keyboards/keychron/common/keychron_task.c). Consume only necessary Neo events. For each consumed physical press or release call `process_record_wireless(KC_NO, record);` exactly once to preserve MCU activity and low-battery handling. Do not repeat the full chain or route generated strokes as physical events. Preserve native reactive RGB processing. Reconcile generated ownership after unrelated native presses, including encoder events, because QMK clears weak modifiers on press.
+
+Keep manufacturer sleep management and thresholds. The MCU inactivity timer and wireless module connection timeout are separate. Report-free activity can reset the former without producing traffic for the latter. Add no independent inactivity timer.
+
+### 6.2 Lifecycle boundaries
+
+Apply [the transition matrix](NEO-E1.md#55-mode-host-and-power-transitions) using the existing integration points. Keep all Neo state volatile. Leave source organization to step 8.6.5.
+
+| Integration point | Responsibility |
+|---|---|
+| `keyboard_post_init_user()`, DIP mask hook | Finish startup against the physical mode and reconcile subsequent readings under Section 4.4. |
+| `wireless_post_task()` | Observe transport and connection changes after manufacturer wireless processing. Intermediate events can occur within one task. |
+| `wireless_enter_reconnecting_kb()`, `wireless_enter_discoverable_kb()`, `wireless_enter_sleep_kb()` | Flag reconnection, pairing and module sleep boundaries for the selected transport. |
+| `wireless_enter_connected_kb()` | Reconcile after manufacturer keyboard clearing. |
+| `notify_usb_device_state_change_user()`, `suspend_wakeup_init_user()` | Identify relevant USB lifecycle changes and flag resume cleanup. Distinguish cable power from a host change. |
+| `lpm_pre_enter_low_power()`, `lpm_post_wakeup()` | Prepare for genuine MCU sleep and reconcile the reinitialized empty matrix and restored indications on wake. |
+| `housekeeping_task_user()` | Complete deferred reconciliation in normal task context. |
+
+Preserve manufacturer-owned `wireless_pre_task()`, disconnection and reset callbacks. At detected host boundaries retire generated modifiers and stale transformed and native host actions, including shortcut modifiers. Match existing manufacturer clearing and reconnection handling. Suppress stale releases until physical release, preserve valid manufacturer holds and releases, and derive overlays from valid physical Neo inputs and shared locks. Add no duplicate matrix-wide ownership system.
+
+Validate complete sequences before synchronous execution. Transport delivery remains asynchronous. Cleanup is best effort when a previous host becomes unreachable. Never replay interrupted output, infer pending Windows composition or inject corrective Escape, Backspace or Space. Additional wireless queue handling requires demonstrated need and approval.
+
+### 6.3 Controls and encoder
+
+Compile the [21 keypad assignments](NEO-E1.md#72-menu-and-shared-manufacturer-controls) on physical layers 4 and 12 and restore `KC_APP`. Use explicit native encoder-map entries on all sixteen layers and matrix [0,13] for press. Preserve the native 2 ms encoder event delay and manufacturer handling.
+
+| Physical layers | Counterclockwise | Clockwise | Press |
+|---|---|---|---|
+| 0–3 | `KC_VOLD` | `KC_VOLU` | `KC_MUTE` |
+| 4 | `UG_VALD` | `UG_VALU` | `UG_TOGG` |
+| 5–11 | `KC_VOLD` | `KC_VOLU` | `KC_MUTE` |
+| 12 | `UG_VALD` | `UG_VALU` | `UG_TOGG` |
+| 13–15 | `KC_VOLD` | `KC_VOLU` | `KC_MUTE` |
+
+Apply the effective modifier truth table. Keep logical and generated Shift from reversing RGB operations through QMK's real modifier check. Bypass character shortcut translation for consumer controls.
+
+### 6.4 Indicators
+
+In keymap-local `config.h`, explicitly include `keyboards/keychron/v6_max/iso_encoder/config.h` before undefining `CAPS_LOCK_INDEX`. This prevents a later ISO definition from restoring host Caps indication. Keep Num Lock at LED 37. The advertised Launcher indicator capabilities may change.
+
+The board includes keymap configuration indirectly before defining its wireless defaults. For this C keymap append `KEYMAP_H += $(KEYMAP_PATH)/indicators.h` in keymap-local `rules.mk`. The fork adds this header after the board and keymap configuration. In that local header check that both defaults are present and host Caps indication is absent, then override only these two macros using the manufacturer's spelling.
+
+```c
+#undef BT_INDCATION_LED_MATRIX_LIST
+#define BT_INDCATION_LED_MATRIX_LIST {16, 17, 18}
+#undef P24G_INDICATION_LED_INDEX
+#define P24G_INDICATION_LED_INDEX 19
+```
+
+This moves Bluetooth from 21–23 to 16–18 and 2.4 GHz from 24 to 19. Keep `BAT_LEVEL_LED_LIST` (21–30), `LOW_BAT_IND_INDEX` (98) and active-high B12 unchanged. Retain all manufacturer animations, timing and colours.
+
+Render [local lock indications](NEO-E1.md#71-shared-local-lock-indicators) in `rgb_matrix_indicators_user()`. Return `true` to continue manufacturer processing. The wireless renderer can call the hook again, so keep it idempotent and yield to higher-priority indications on every invocation. Use global brightness at all active levels. Leave inactive positions to ordinary effects and draw nothing during RGB-off or sleep. Restore on wake without an independent renderer or scheduler.
+
+### 6.5 Maintenance
+
+Preserve the manufacturer's reset implementation, lighting diagnostics and independent hardware recovery. Prefer native recognition and timing. Evaluate protected triple-state gestures without exposing reset during typing or duplicating reset logic. Keep retail demonstration code without its activation. Final maintenance gestures require approval.
+
+## 7. Verified feasibility evidence
 
 - **8.6.1a.** A temporary stock non-VIA build compiled and linked with manufacturer RAW HID and dynamic debounce retained.
 - **8.6.1b.** The temporary sixteen-layer `layer_probe` build compiled and linked. Active and default states were both 16 bits. Matrix assignments occupied 4,032 bytes and encoder assignments 64 bytes, totalling 4,096 bytes. Translation occupied 10 bytes of code and required no extra persistent storage.
@@ -154,15 +217,18 @@ Track only the ownership needed for transformed, suppressed and retired actions,
 - Deterministic host tests verified translation and idempotence for all 65,536 masks. All 512 combinations of stored default byte and switch position passed, including independent active-layer 2 selection, diagnostic reporting and simulated default-layer restoration.
 - **8.6.3.** Reference analysis found 260 printable main-keyboard assignments covering 222 unique characters. Of these assignments, 160 are direct and 100 use two strokes. None requires more. All 18 interactive activations are structurally available. Raw descriptors occupy about 400 bytes. The 448 user values accommodate an estimated minimum of 107 identifiers (100 sequences, six modifiers and the Tab lock).
 - Isolated host tests demonstrated premature loss of shared weak modifiers and release of an already held identical HID key by a generated stroke. These failures motivate the limited ownership in Section 5.3.
+- **8.6.4.** Isolated ARM and host probes verified post-commit DIP reconciliation, diagnostic ordering, neutral wireless activity handling and keymap-local Caps indicator suppression.
+- **8.6.4a.** The combined sixteen-layer non-VIA ARM probe verified wireless LED relocation through keymap configuration alone. Preprocessing and ELF inspection confirmed the relocated renderer targets and independent battery indications. The conditional placement is technically resolved. Visual behaviour still needs hardware testing.
 
 These results establish feasibility. The complete Neo firmware, physical hardware, destructive factory reset and practical Launcher compatibility remain unverified. Temporary probes and analysis artifacts are not build or runtime dependencies.
 
-## 7. Outstanding implementation and validation
+## 8. Outstanding implementation and validation
 
-- Verify output ownership and release ordering under rollover, USB backpressure, wireless queue saturation, report loss and native Windows timing. Test neutral and pending E1 dead-key states.
-- Verify post-switch reconciliation and address mode changes with held keys, transport changes, disconnects, suspend and wake.
-- Verify Launcher access to manufacturer settings without VIA and interpretation of physical default layer 8.
-- Integrate protected factory reset without a dedicated Fn key and investigate factory lighting-test access. Preserve diagnostics and recovery.
+- Select protected reset and lighting-test gestures. Verify lifecycle reconciliation with held keys, stale releases, connection changes, suspend and wake.
+- Test output ownership, USB backpressure, wireless queue saturation, report loss and Windows timing in neutral and pending E1 states. Connection changes can leave queued reports insufficiently isolated and releases undelivered. Wake events may never reach the host.
+- Exercise the shared Bluetooth pairing timer with overlapping selections and stale pairing requests after transport changes. Test configured Snap Click pairs for conflicts with Neo output ownership.
+- Verify all controls, encoder directions, RGB priority, battery indications and exact lock colours on hardware. Check practical Launcher access without VIA, default layer 8 and indicator reporting.
+- Retain inherited implementations initially. Changes to shared manufacturer or QMK source require concrete justification and explicit approval.
 
 ### 8.6.8 — Deployment, Persistence & Recovery
 
