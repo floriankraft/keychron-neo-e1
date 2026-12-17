@@ -83,9 +83,9 @@ NEO-E1 shall track all six physical positions independently using minimal keymap
 
 ### 5.2 Momentary layer selection
 
-Derive the logical modifiers and layer deterministically from the physical states and, once approved, the applicable lock states. For ordinary momentary selection, either side holds its logical modifier active until both sides are released. Recompute the selection on each press and release, independently of event order. Do not introduce tapping terms, timing thresholds or custom debounce for this selection.
+Derive the logical modifiers and layer deterministically from the physical states and the locks in Section 5.4. Either side holds its momentary modifier active until both sides are released. Recompute the selection on each press and release, independently of event order. Do not introduce tapping terms, timing thresholds or custom debounce for this selection.
 
-The following table covers all eight unlocked combinations.
+The following table covers all eight logical combinations. Use effective Mod4 after applying Mod4 Lock.
 
 | Shift | Mod3 | Mod4 | Result |
 |---|---|---|---|
@@ -98,7 +98,7 @@ The following table covers all eight unlocked combinations.
 | Off | On | On | Layer 6 |
 | On | On | On | No character output by default (XKB level 8) |
 
-With all three modifiers active, prevent character fallback to lower layers. Continue processing modifier releases and unrelated manufacturer functions. The XKB level 8 Tab locking exception remains open for the locking analysis.
+With all three logical modifiers active, prevent character fallback to lower layers. Continue processing modifier releases, unrelated manufacturer functions and the Tab locking action in Section 5.4.
 
 Keep logical Neo modifiers separate from host HID modifiers. Apply the host modifiers required by each action or E1 stroke. Preserve QMK's existing key-release handling wherever possible, including when the logical layer changes while a key remains held.
 
@@ -109,6 +109,21 @@ Each operating mode shall conceptually accommodate six logical Neo layers.
 Logical Neo layers must not be assumed to correspond directly to physical QMK layers.
 
 Physical QMK layer allocation, shared layers and VIA integration remain deferred to a separate architectural evaluation.
+
+### 5.4 NEO-E1 locks
+
+Maintain two independent firmware-local Boolean states for Caps Lock and Mod4 Lock. Both are volatile. Start with both off after power-on or firmware reset, preserve them during ordinary operation and never store them in EEPROM.
+
+**Caps Lock.** Hold both physical Shift keys together to toggle Caps Lock. Invert case selection only for eligible alphabetic assignments on layers 1 and 2. Preserve logical layer selection. Leave digits, punctuation, dead keys and all higher-layer assignments, including Greek letters, unchanged.
+
+Host Caps Lock must remain disabled during NEO-E1 operation. The Neo gesture sends no host Caps Lock keystroke. If host Caps Lock is enabled externally, the firmware shall neither change it automatically nor compensate for it.
+
+**Mod4 Lock.** Compute effective Mod4 as momentary Mod4 XOR Mod4 Lock. Holding either Mod4 key temporarily inverts the locked selection. Both of the following gestures toggle the same lock.
+
+- Hold both physical Mod4 keys together.
+- Press Tab while holding Shift and Mod3. Preserve this action on logical layer 5 and in the triple-modifier state so the same gesture can also unlock Mod4. Consume the locking Tab press and its release without sending Tab to the host.
+
+**Physical locking chords.** Toggle the corresponding lock immediately when the second physical Shift or Mod4 key becomes held. Toggle once per chord activation. Releasing either member breaks the chord. Only re-establishing the chord can trigger it again. Derive momentary behaviour from the physical keys that remain held.
 
 ## 6. Implementation Priorities
 
@@ -159,6 +174,10 @@ The physical operating-system switch is intentionally repurposed as described in
 
 Any additional conflicts between Neo2 behaviour and manufacturer functionality shall be identified and resolved explicitly.
 
+### 7.1 NEO-E1 lock indicators
+
+The existing Caps Lock indicator at the physical Caps Lock (left Mod3) position shall show firmware-local Caps Lock. Both physical Mod4 keys shall indicate active Mod4 Lock. Both indications shall be visible together when both locks are active. Preserve unrelated manufacturer RGB functionality and prefer keymap-local integration.
+
 ## 8. Deviations from Neo2
 
 Document intentional differences from Neo2. The native composition limitation in Section 6.2 is approved generally. Differences inherent in the native dead-key repertoire require no separate approval for each composition.
@@ -208,6 +227,10 @@ All nine assignments follow the KISS principle in Section 6.1 by using fixed two
 - Layer 5 adds plus-minus, comparisons and relations alongside the existing Greek letters. The ordinary Greek counterparts of the five unavailable variants already have dedicated keys.
 - Layer 6 adds dedicated summation and product operators alongside Greek `Σ` and `Π`, which Neo2 also uses for these mathematical purposes.
 
+### 8.3 Approved locking chord simplification
+
+Neo2 defines the two-sided lock gestures but leaves intermediate key states unspecified. XKB assigns different roles to the first and second keys and uses asymmetric activation and release timing. As an intentional KISS deviation from XKB, Section 5.4 uses the same immediate toggle rule for locking and unlocking. This avoids tracking which side was pressed first.
+
 ## 9. Keycap Design
 
 The final keycap legends shall accurately reflect the resulting NEO-E1 layout, including native dead-key functions, approved replacements and unused positions. Keycap design shall follow the approved layout and shall not determine firmware behaviour.
@@ -255,7 +278,9 @@ The following topics remain open pending feasibility analysis or architectural e
 
 - Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3 and 8.2.
 - Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
-- Locking behaviour, including the triple-modifier Tab exception, and shortcut implementation.
+- Lock handling during mode switches, disconnects, transport changes and suspend/wake, deferred to architecture analysis.
+- Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration, deferred to architecture analysis.
+- Shortcut implementation.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
