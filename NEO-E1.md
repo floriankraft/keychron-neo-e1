@@ -21,6 +21,10 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 
 ### 2.2 NEO-DE
 
+**Interim operation.** Windows selects complete primary NEO-E1. Mac selects the reserved NEO-DE group with all unimplemented typing positions explicitly disabled. Shared modifiers, locks, basic physical keypad, manufacturer controls, encoder and protected maintenance remain available. Do not supply a substitute German layout or fall through to E1.
+
+**Later integration.** Once primary NEO-E1 is stable, integrate the previous NEO-DE implementation under the following requirements.
+
 - Compatibility operating mode.
 - Selected using the Mac position of the physical operating-system switch.
 - Requires the standard German keyboard layout on the host.
@@ -30,7 +34,6 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Preserve its existing typing behaviour subject to the shared requirements in Sections 5 and 7.
 - Beyond shared modifiers, locks, indicators, lifecycle behaviour, protected maintenance and the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
 - Feature parity with NEO-E1 is explicitly not required.
-- Integrate NEO-DE after establishing a functional NEO-E1 implementation.
 
 ### 2.3 Operating System Support
 
@@ -482,7 +485,6 @@ Evaluate exact lock LED colour components on hardware. Finalize keycap legends, 
 ### 12.3 Architecture decisions
 
 - Complete recovery planning and persistent configuration safeguards before deployment.
-- Confirm interim Mac-switch behaviour while the NEO-DE typing assignments remain deferred.
 
 ### 12.4 Outstanding validation
 

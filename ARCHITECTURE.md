@@ -268,7 +268,7 @@ These results establish feasibility. The complete Neo firmware, physical hardwar
 
 ## 8. Outstanding implementation and validation
 
-Prioritize a buildable primary NEO-E1 with the approved main keyboard, basic physical keypad and manufacturer integration. Reserve layers 0–7 for later NEO-DE integration without inventing typing assignments. Confirm interim Mac-switch behaviour before implementing it. Defer the advanced keypad repertoire, its 19 unresolved characters and final keycap design.
+Prioritize a buildable primary NEO-E1 with the approved main keyboard, basic physical keypad and manufacturer integration. Reserve layers 0–7 for later NEO-DE integration without inventing typing assignments. Windows selects primary NEO-E1. On Mac explicitly disable missing assignments with `KC_NO` and retain the shared controls in [Section 2.2 of the specification](NEO-E1.md#22-neo-de). No substitute layout or E1 fallback. Defer the advanced keypad repertoire, its 19 unresolved characters and final keycap design.
 
 Postpone step 8.6.6, permanent automated test infrastructure and the interactive emulator until the primary firmware is stable enough to reconsider them. Follow [AGENTS.md §5](AGENTS.md#5-testing-and-validation) for builds, compile-time assertions, focused static checks and necessary ELF inspection. Perform the one-time exhaustive mapping and descriptor audit in [NEO-E1.md §10](NEO-E1.md#10-verification-and-acceptance) on the implemented layout. Systematic manual testing on hardware is the primary functional check after authorized deployment.
 
@@ -278,10 +278,121 @@ Postpone step 8.6.6, permanent automated test infrastructure and the interactive
 - Verify all controls, encoder directions, RGB priority, battery indications and exact lock colours on hardware. Check practical Launcher access without VIA, default layer 8 and indicator reporting.
 - Retain inherited implementations initially. Changes to shared manufacturer or QMK source require concrete justification and explicit approval.
 
-### 8.6.8 — Deployment, Persistence & Recovery
+### 8.6.7 — Approved implementation milestones
 
-Resolve these blockers before the first deployment. Architecture approval does not authorize deployment or flashing.
+Build each milestone where practical and review it independently. No intermediate flash is required. Each row is a suggested commit boundary, subject to approval.
 
-- Establish backup and recovery of the installed custom firmware and independently back up and preserve manufacturer configuration. Verify safe bootloader entry and rollback, including configuration restoration.
-- Investigate the observed flat binary overlap with the emulated EEPROM sector at `0x08004000–0x08007FFF`. The probe binary contained zero padding across this range. Unchanged logical offsets alone cannot protect settings during programming.
-- Verify the eventual flashing utility's actual erase and programming ranges. Evaluate address-based formats such as Intel HEX or ELF for preserving the sector, including whether the utility erases gaps or performs a mass erase. Confirm preservation before relying on any format.
+| Step | Scope | Completion check |
+|---|---|---|
+| 1. Foundation | Non-VIA configuration, 16 layers, explicit encoder maps, interim Mac group, isolated early translation and indicator overrides | Build stock `keychron` and `neo_e1`, check assertions, strong ELF binding, manufacturer features and memory baseline |
+| 2. State | Six physical modifiers, both locks, native overlay selection, DIP reconciliation, event routing and neutral activity | Check all eight selections, release order, chords, XOR and forced readings |
+| 3. Mappings | Complete primary assignments, aliases, interactive dead keys, fixed descriptors and execution, editing and basic keypad | One-time exhaustive reference audit including all 100 descriptors and 18 activations |
+| 4. Output | Case, shortcuts, generated modifiers, collisions, overlap, stale releases, navigation, numbers and editing | Check repeat, suppression before emission, independent modifiers and release ownership |
+| 5. Integration | All 21 controls, Menu, encoder, transport and power transitions, output retirement and RGB | Inspect callback linkage, control positions, indicators and lifecycle handling |
+| 6. Maintenance and final verification | Protected reset, lighting test, cancellation and diagnostic controls | Use harmless stand-ins for safety checks. Rebuild both targets, recheck changed mappings, invariants, ELF, flash/RAM and Git diff |
+
+### 8.6.8 — Deployment, persistence and recovery
+
+**Status.** Source and reference artifacts verified. The installed custom build, hardware, Windows utility and final Neo image remain unverified. These checks gate deployment only. Every flash, including rollback, needs explicit approval. Never change protection or option bytes, run factory reset or use mass erase in this procedure.
+
+#### Verified layout and preservation risks
+
+The [board](keyboards/keychron/v6_max/info.json) selects STM32F401 and STM32 DFU. The [xC linker configuration](platforms/chibios/boards/common/ld/STM32F401xC.ld) targets 256 KiB flash and 64 KiB RAM. The [common linker script](platforms/chibios/boards/common/ld/stm32f4xx_common.ld), [board flash configuration](platforms/chibios/boards/GENERIC_STM32_F401XC/configs/config.h) and [EFL driver](platforms/chibios/drivers/wear_leveling/wear_leveling_efl.c) agree.
+
+| Sectors | Inclusive MCU addresses | Use |
+|---|---|---|
+| 0 | `08000000–08003FFF` | Vectors |
+| 1 | `08004000–08007FFF` | Emulated EEPROM, 16 KiB erase unit, 6,144 bytes backing for 3,072 logical bytes |
+| 2, 3 | `08008000–0800FFFF` | Application, 16 KiB each |
+| 4 | `08010000–0801FFFF` | Application, 64 KiB |
+| 5 | `08020000–0803FFFF` | 128 KiB, unused by reference image |
+
+The saved manufacturer reference `~/projects/keychron-firmware-backups/neo-e1-base.bin` matches the local stock BIN (112,192 bytes, SHA-256 `ccd25e040205be2452186588e4bc39f89ea8c7643970d536f1ebd69999b6240c`). It cannot recover the installed custom layout. The flat payload spans `0x08000000–0x0801B62F` including zeros throughout sector 1, followed by a 16-byte DFU suffix. The stock ELF has file-backed flash loads at `0x08000000–0x080001DF` and `0x08008000–0x0801B62F`, including RAM initializers at their flash load addresses. Checked HEX records match and omit the EEPROM gap plus two alignment bytes at `0x08019B46–47`.
+
+[Manufacturer offsets](keyboards/keychron/common/eeconfig_kb.h) remain unchanged for this fork's non-VIA configuration. Logical bytes 0–36 hold QMK configuration including RGB, 37 language, 38–39 debounce, 40–99 Snap Click, 100–621 custom RGB and 622–625 wireless timeouts. Confirm the old source uses compatible geometry, formats, offsets and initialization. A whole sector copy includes the wear-leveling log and integrity data. It suffices for MCU EEPROM rollback with its matching image and layout. Never transplant it across unverified versions. LKBT51 pairing information can reside separately in the wireless module. Preserve pairings, record host slots and ensure access to hosts and receiver for possible re-pairing.
+
+[Startup](quantum/keyboard.c) calls [configuration initialization](quantum/eeconfig.c) when magic is invalid. This can format storage and reset manufacturer data. VIA builds additionally validate [build-date magic](quantum/via.c), so even a rebuilt older VIA firmware can trigger full initialization. Non-VIA removes that date check only. The stock ELF also shows debounce initialization checking validity before reading bytes 38–39. Preserve the old VIA image and its matching sector together for rollback. [Bootmagic](quantum/bootmagic/bootmagic.c) invalidates EEPROM before jumping. Avoid Escape entry. Physical preservation alone cannot guarantee survival after startup.
+
+#### Proposed Windows procedure — read-only device checks first
+
+Use Windows STM32CubeProgrammer CLI with USB DFU. [AN2606](https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-an2606-stmicroelectronics.pdf) lists F401xB/C USB DFU. [AN3156](https://www.st.com/resource/en/application_note/an3156-usb-dfu-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf) describes uploads and protection. Readout protection can block backup. **Stop on any protection message. Unprotecting can erase flash.** Check the installed version against [ST CLI documentation](https://dev.st.com/stm32cube-docs/prog/latest/en/docs/markup/CubeProg_Command_Lines.html) and its help. Require sector selection, skip-erase, verification and continued DFU access. Stop on any discrepancy.
+
+1. Record settings, including debounce, RGB, Snap Click, wireless timeouts and any VIA mappings/macros. Keep old source, changes, commit, submodule revisions, compiler and build flags. Save original binaries, ELF, HEX, map if available, hashes and logs separately. If readback fails, require a verified matching original artifact or reproducible rollback image and independent settings recovery before proceeding. A new compilation alone proves neither.
+2. Disable auto-flash and close competing tools. Use a second input device. Follow the [board hardware entry](keyboards/keychron/v6_max/readme.md) with cable disconnected, switch set to Cable, hold the button under Space while plugging in, then release. Do not hold Escape. Confirm the hardware button actually enters ROM DFU independently of the installed application. If uncertain, stop.
+3. In Windows PowerShell use a fresh backup directory and the actual installed executable. Run commands individually. Stop on any error or mismatch.
+
+```powershell
+$cli = "$env:ProgramFiles\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe"
+$dir = New-Item -ItemType Directory -Path "$HOME\V6Max-$(Get-Date -Format yyyyMMdd-HHmmss)"
+Set-Location $dir.FullName
+& $cli -h
+& $cli -l usb
+```
+
+Require a single identified `0483:DF11` target. Use its listed port in place of USB1 if different. Confirm STM32F401, 256 KiB and the sector map in the connection output or CubeProgrammer target and erase panels without initiating an erase. Check the serial before every session.
+
+```powershell
+& $cli -c port=USB1 -u 0x08000000 0x40000 installed.bin
+& $cli -c port=USB1 -u 0x08000000 0x40000 repeat.bin
+& $cli -c port=USB1 -u 0x08004000 0x4000 sector1.bin
+Get-Item installed.bin,repeat.bin,sector1.bin | Select-Object Name,Length
+Get-FileHash installed.bin,repeat.bin,sector1.bin -Algorithm SHA256
+fc.exe /b installed.bin repeat.bin
+$old = [IO.File]::ReadAllBytes((Resolve-Path installed.bin).Path)
+[IO.File]::WriteAllBytes("$PWD\from-full.bin", [byte[]]$old[0x4000..0x7fff])
+fc.exe /b sector1.bin from-full.bin
+'{0:X8} {1:X8}' -f [BitConverter]::ToUInt32($old,0),[BitConverter]::ToUInt32($old,4)
+```
+
+Require two identical 262,144-byte reads and a matching 16,384-byte sector. Check for an initial stack in or at the top of SRAM (0x20000000–0x20010000) and an odd Thumb reset address in flash (0x08000001–0x0803FFFF), reject blank images and reconcile old layout with source. Keep a second private copy and separate hash record. Repeat fresh backups immediately before programming if the keyboard has run since capture.
+
+#### Final artifact — WSL, no device access
+
+From the repository after implementation, with dependencies already present, build without automatic synchronization. Use a new output directory.
+
+```bash
+make keychron/v6_max/iso_encoder:keychron SKIP_GIT=yes
+make keychron/v6_max/iso_encoder:neo_e1 SKIP_GIT=yes
+elf=.build/keychron_v6_max_iso_encoder_neo_e1.elf
+arm-none-eabi-readelf -l "$elf"
+arm-none-eabi-objdump -h "$elf"
+out=$(mktemp -d)
+arm-none-eabi-objcopy -O binary -j .vectors "$elf" "$out/vectors.bin"
+arm-none-eabi-objcopy -O binary -R .vectors "$elf" "$out/app.bin"
+wc -c "$out"/*.bin
+sha256sum "$elf" "$out"/*.bin
+```
+
+Confirm only vectors load in sector 0, no file-backed load in sector 1, and all remaining initialized data starts at `0x08008000` and fits flash. Check both lengths against the ELF. The stock extraction matched 480 and 79,408 bytes respectively. Recalculate for Neo. Copy only the two extracted files into the Windows working directory and compare `Get-FileHash app.bin,vectors.bin` with WSL.
+
+Avoid the [QMK BIN flash target](platforms/chibios/flash.mk) and ordinary Toolbox flat-BIN workflow. [dfu-util](https://dfu-util.sourceforge.net/dfuse.html) supports addressed DfuSe transfers but a flat download still covers the gap. CubeProgrammer accepts HEX and ELF as well. Split raw ranges avoid depending on sparse-file erase or gap handling. Sector 1 is ordinary internal flash to the tool.
+
+#### Destructive programming — separate explicit approval required
+
+Preflight requires verified recovery entry, matching device and backups, compatible persistent storage, audited final files, verified installed CLI syntax and erase behaviour, stable power and approved rollback plan. The following example applies **only** if application data reaches sector 4 and ends before sector 5, as in the reference. Recalculate and review if different. Use individual sector codes, never an inclusive 0–4 range. Keep DFU connected throughout. Do not run or reset between writes. Run each line separately and stop on any error or unexpected output. If the installed CLI cannot confirm these sector codes and skip-erase semantics, do not program.
+
+```powershell
+& $cli -c port=USB1 -e 2 3 4
+& $cli -c port=USB1 --skipErase -w app.bin 0x08008000 -v
+& $cli -c port=USB1 -e 0
+& $cli -c port=USB1 --skipErase -w vectors.bin 0x08000000 -v
+& $cli -c port=USB1 -u 0x08004000 0x4000 after.bin
+fc.exe /b sector1.bin after.bin
+```
+
+ST documents explicit sector erase and skipping erase during programming. Require successful verification for both writes and unchanged sector 1 before boot. Stop immediately on unexpected erase scope, tool errors, disconnect or comparison failure. Keep the device in DFU for recovery. Never assume a successful build authorizes these operations.
+
+Power-cycle normally without held keys. Select Windows and native E1. Smoke-test USB typing, a fixed sequence, both sides of modifiers and clean releases, locks, interim Mac mode and return, keypad, encoder, RGB, manufacturer controls and preserved settings. Check existing wireless connections without initiating pairing or factory reset.
+
+#### Rollback — separately authorized destructive operation
+
+Re-enter hardware DFU and reconfirm identity. Preserve a new readback separately if possible. For the same verified 256 KiB unit and its exact original full backup only, compare the stored SHA-256 first. Restore all original MCU sectors including the matching settings in one recovery session. Run each line separately and stop on failure. This intentionally overwrites current MCU settings.
+
+```powershell
+& $cli -c port=USB1 -e 0 1 2 3 4 5
+& $cli -c port=USB1 --skipErase -w installed.bin 0x08000000 -v
+& $cli -c port=USB1 -u 0x08000000 0x40000 restored.bin
+fc.exe /b installed.bin restored.bin
+```
+
+Require an exact match before restarting. Verify old typing, settings and wireless slots. A source-based rollback needs its own verified artifact ranges and compatible settings procedure. Never substitute the manufacturer reference for the installed image.
