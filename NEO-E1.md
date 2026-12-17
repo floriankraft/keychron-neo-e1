@@ -107,7 +107,7 @@ Each operating mode shall conceptually accommodate six logical Neo layers.
 
 Logical Neo layers must not be assumed to correspond directly to physical QMK layers.
 
-Physical QMK layer allocation, shared layers and VIA integration remain deferred to a separate architectural evaluation.
+Physical QMK layer allocation and sharing remain subject to architecture analysis. Define the custom layout exclusively in version-controlled firmware source in both modes.
 
 ### 5.4 NEO-E1 locks
 
@@ -197,8 +197,12 @@ This includes:
 - RGB lighting.
 - Power management.
 - Persistent configuration.
-- VIA and Keychron Launcher functionality.
+- Manufacturer configuration, especially dynamic debounce, RGB and wireless settings.
+- Required manufacturer diagnostics and factory reset.
+- Keychron Launcher compatibility wherever practical.
 - Bootloader access and recovery mechanisms.
+
+The manufacturer configuration protocol is distinct from VIA dynamic keymaps. Dynamic keymap editing, dynamic layer editing and VIA macros are not required. VIA may be disabled. Avoid extra architectural complexity solely to retain dynamic editing. This permission does not authorize EEPROM resets, loss of manufacturer settings, shared manufacturer code changes or firmware deployment.
 
 The physical operating-system switch is intentionally repurposed as described in Section 2.
 
@@ -390,7 +394,7 @@ Assign the 21 approved manufacturer controls to individual keypad positions. Fin
 
 ### 12.3 Architecture decisions
 
-- Physical QMK layers, operating-mode integration, VIA, Launcher and protection of persistent configuration.
+- Physical QMK layers, operating-mode integration, manufacturer configuration access, practical Launcher compatibility and protection of persistent configuration.
 - Lock handling during mode switches, disconnects, transport changes and suspend/wake.
 - Lock indicator colours, brightness, behaviour when RGB is disabled and technical integration.
 - Secondary encoder integration on logical layer 5, protected maintenance gestures, factory lighting test preservation and recovery integration.
@@ -400,4 +404,4 @@ Assign the 21 approved manufacturer controls to individual keypad positions. Fin
 
 - Verify character output, interactive dead keys and fixed sequences on native Windows E1.
 - Verify shortcuts across Windows applications, especially symbols, overlapping keys, held modifiers and release order. Check dynamic selection and repeat.
-- Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, VIA, Launcher, persistence and recovery.
+- Test both operating modes on hardware, including USB, Bluetooth, 2.4 GHz, manufacturer controls, encoder, indicators, power transitions, manufacturer configuration (including dynamic debounce, RGB and wireless settings), Launcher compatibility, persistence and recovery.

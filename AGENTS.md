@@ -40,10 +40,12 @@ These instructions govern downstream project development. Apply upstream submiss
 
 ## 3. Hardware and Manufacturer Features
 
-- Preserve USB, Bluetooth, 2.4 GHz, rotary encoder, RGB, battery and power management, VIA, bootloader and recovery functionality. Evaluate dependencies before proposing any change.
-- Before introducing a custom layer architecture, evaluate layer indices, physical switches, manufacturer keycodes, encoder mappings, VIA and persistent storage together.
+- Preserve USB, Bluetooth, 2.4 GHz, rotary encoder, RGB, battery and power management, required manufacturer diagnostics, factory reset, bootloader and recovery functionality. Evaluate dependencies before proposing any change.
+- Before introducing a custom layer architecture, evaluate layer indices, physical switches, manufacturer keycodes, encoder mappings, manufacturer configuration and persistent storage together.
 - Preserve QMK and Keychron event processing. Consume only intended events and preserve key-release and modifier semantics.
-- Protect existing EEPROM data, including VIA mappings, macros and persistent manufacturer settings. Check for resets or storage layout changes before deployment.
+- Define the custom layout exclusively in version-controlled firmware source. Dynamic keymap and layer editing and VIA macros are unnecessary. VIA may be disabled.
+- Preserve the manufacturer configuration protocol and capabilities, especially dynamic debounce, RGB and wireless settings. Treat these separately from VIA dynamic keymaps. Preserve Keychron Launcher compatibility wherever practical without adding complexity solely for dynamic editing.
+- Protect existing EEPROM data and check for resets or storage layout changes before deployment. Permission to disable VIA does not authorize EEPROM resets, loss of manufacturer settings, shared manufacturer code changes or deployment.
 - Preserve hardware debounce behaviour. Evaluate tap-hold timing separately.
 
 ## 4. Code Quality
