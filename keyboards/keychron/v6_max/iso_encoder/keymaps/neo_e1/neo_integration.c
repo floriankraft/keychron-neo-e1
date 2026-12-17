@@ -3,9 +3,11 @@
 #include QMK_KEYBOARD_H
 #include "wireless.h"
 #include "neo_state.h"
+#include "neo_output.h"
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    if (neo_handle_state_key(keycode, record->event.pressed)) {
+    bool pressed = record->event.pressed;
+    if (neo_handle_state_key(keycode, pressed) || neo_handle_output_key(keycode, pressed)) {
         // Consumed edges bypass Keychron's normal wireless activity handling.
         process_record_wireless(KC_NO, record);
         return false;
