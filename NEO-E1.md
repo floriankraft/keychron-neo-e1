@@ -71,24 +71,44 @@ Driver-specific workarounds require explicit user approval.
 
 ## 5. Logical Layer Model
 
-NEO-E1 shall implement the following logical Neo2 layers:
+### 5.1 Physical Neo modifiers
 
-| Layer | Activation |
-|---|---|
-| 1 | No Neo modifier |
-| 2 | Shift |
-| 3 | Mod3 |
-| 4 | Mod4 |
-| 5 | Shift + Mod3 |
-| 6 | Mod3 + Mod4 |
+NEO-E1 shall track all six physical positions independently using minimal keymap-local state.
 
-Additional modifier combinations, pseudo-layers and locking behaviour shall follow the official Neo2 standard.
+| Modifier | Left position (German ISO) | Right position (German ISO) |
+|---|---|---|
+| Shift | Left Shift (`LFSH`) | Right Shift (`RTSH`) |
+| Mod3 | Caps Lock (`CAPS`) | `#` immediately left of Enter (`BKSL`) |
+| Mod4 | `<` between left Shift and Y (`LSGT`) | AltGr (`RALT`) |
+
+### 5.2 Momentary layer selection
+
+Derive the logical modifiers and layer deterministically from the physical states and, once approved, the applicable lock states. For ordinary momentary selection, either side holds its logical modifier active until both sides are released. Recompute the selection on each press and release, independently of event order. Do not introduce tapping terms, timing thresholds or custom debounce for this selection.
+
+The following table covers all eight unlocked combinations.
+
+| Shift | Mod3 | Mod4 | Result |
+|---|---|---|---|
+| Off | Off | Off | Layer 1 |
+| On | Off | Off | Layer 2 |
+| Off | On | Off | Layer 3 |
+| Off | Off | On | Layer 4 |
+| On | On | Off | Layer 5 |
+| On | Off | On | Shift + layer 4 (pseudo-layer) |
+| Off | On | On | Layer 6 |
+| On | On | On | No character output by default (XKB level 8) |
+
+With all three modifiers active, prevent character fallback to lower layers. Continue processing modifier releases and unrelated manufacturer functions. The XKB level 8 Tab locking exception remains open for the locking analysis.
+
+Keep logical Neo modifiers separate from host HID modifiers. Apply the host modifiers required by each action or E1 stroke. Preserve QMK's existing key-release handling wherever possible, including when the logical layer changes while a key remains held.
+
+### 5.3 Physical QMK layers
 
 Each operating mode shall conceptually accommodate six logical Neo layers.
 
 Logical Neo layers must not be assumed to correspond directly to physical QMK layers.
 
-The actual QMK layer allocation, shared layers, modifier handling and VIA integration remain subject to a separate architectural evaluation.
+Physical QMK layer allocation, shared layers and VIA integration remain deferred to a separate architectural evaluation.
 
 ## 6. Implementation Priorities
 
@@ -235,7 +255,7 @@ The following topics remain open pending feasibility analysis or architectural e
 
 - Remaining Neo2-to-E1 mappings outside the approved assignments in Sections 6.3 and 8.2.
 - Practical validation of the approved dead keys and fixed character sequences on native Windows E1.
-- Modifier and shortcut implementation.
+- Locking behaviour, including the triple-modifier Tab exception, and shortcut implementation.
 - Physical QMK layer architecture.
 - VIA integration and persistent configuration.
 - Interactive firmware testing.
