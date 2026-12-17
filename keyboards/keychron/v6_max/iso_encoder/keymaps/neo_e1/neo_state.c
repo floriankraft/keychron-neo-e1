@@ -19,6 +19,10 @@ enum {
 };
 _Static_assert(NEO_RM4 - NEO_LSFT == 5, "Expected six contiguous modifier keycodes");
 
+bool neo_shift_held(void) {
+    return neo.physical_modifiers & SHIFT_PAIR;
+}
+
 bool neo_caps_locked(void) {
     return neo.caps_lock;
 }
