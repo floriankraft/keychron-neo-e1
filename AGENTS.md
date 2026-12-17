@@ -45,7 +45,7 @@ These instructions govern downstream project development. Apply upstream submiss
 - Preserve QMK and Keychron event processing. Consume only intended events and preserve key-release and modifier semantics.
 - Define the custom layout exclusively in version-controlled firmware source. Dynamic keymap and layer editing and VIA macros are unnecessary. VIA may be disabled.
 - Preserve the manufacturer configuration protocol and capabilities, especially dynamic debounce, RGB and wireless settings. Treat these separately from VIA dynamic keymaps. Preserve Keychron Launcher compatibility wherever practical without adding complexity solely for dynamic editing.
-- Protect existing EEPROM data and check for resets or storage layout changes before deployment. Permission to disable VIA does not authorize EEPROM resets, loss of manufacturer settings, shared manufacturer code changes or deployment.
+- Preserve the logical EEPROM layout. The user accepts possible loss or reinitialization of settings during authorized standard BIN flashes and rollback. This does not authorize independent resets, shared manufacturer code changes or deployment.
 - Preserve hardware debounce behaviour. Evaluate tap-hold timing separately.
 
 ## 4. Code Quality
@@ -73,19 +73,16 @@ Use systematic manual testing on the physical keyboard as the primary functional
 Reference firmware build:
 
 ```bash
-make keychron/v6_max/iso_encoder:keychron
+make keychron/v6_max/iso_encoder:keychron SKIP_GIT=yes
 ```
 
-Custom firmware build, once the dedicated keymap exists:
+Custom firmware build:
 
 ```bash
-make keychron/v6_max/iso_encoder:neo_e1
+make keychron/v6_max/iso_encoder:neo_e1 SKIP_GIT=yes
 ```
 
-Before the first hardware deployment, address recovery separately for each of the following:
-
-- Back up the installed custom firmware or obtain explicit agreement on a suitable firmware recovery strategy.
-- Establish how to preserve and restore persistent configuration independently of the firmware image.
+Follow [the deployment workflow](ARCHITECTURE.md#868--deployment-persistence-and-recovery). Review the source, confirm the V6 Max ISO Encoder target, compile and verify the standard QMK BIN in Ubuntu WSL. Confirm availability of the accepted rollback firmware at `~/projects/keychron-firmware-backups/legacy-v6-max/keychron_v6_max_iso_encoder_neo-via.bin`. Obtain explicit user authorization for each flash, including rollback. Use QMK Toolbox on Windows and verify functionality manually after each flash. Rollback restores firmware only. No MCU readback, separate EEPROM backup or installed-image comparison is required.
 
 ## 6. Development Workflow
 
