@@ -29,7 +29,7 @@ The firmware shall remain maintainable, testable and compatible with future QMK 
 - Selected using the Mac position of the physical operating-system switch.
 - Requires the standard German keyboard layout on the host.
 - Initially based on the user's existing custom NEO-DE firmware.
-- Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Keep the shared Tab lock gesture. Reserve the rest of layer 5 and all of layer 6 for potential future use.
+- Provides four typing layers. Extend logical layer 5 only for the shared manufacturer controls in Section 7.2. Reserve the rest of layer 5 and all of layer 6 for potential future use.
 - Reuse the existing implementation wherever practical.
 - Preserve its existing typing behaviour subject to the shared requirements in Sections 5 and 7.
 - Beyond shared modifiers, locks, indicators, lifecycle behaviour, protected maintenance and the approved manufacturer controls, limit future changes to bug fixes and necessary compatibility adjustments.
@@ -100,7 +100,7 @@ The following table covers all eight logical combinations. Use effective Mod4 af
 | Off | On | On | Layer 6 |
 | On | On | On | No character output by default (XKB level 8) |
 
-With all three logical modifiers active, prevent character fallback to lower layers. Continue processing modifier releases, unrelated manufacturer functions and the Tab locking action in Section 5.4. Allow the protected operations in Section 7.3.
+With all three logical modifiers active, prevent character fallback to lower layers. Continue processing modifier releases and unrelated manufacturer functions. Allow the protected operations in Section 7.3.
 
 Keep logical Neo modifiers separate from host HID modifiers. Apply the host modifiers required by each action or E1 stroke. Preserve QMK's existing key-release handling wherever possible, including when the logical layer changes while a key remains held.
 
@@ -116,14 +116,13 @@ See [ARCHITECTURE.md §2](ARCHITECTURE.md#2-final-physical-allocation) for the a
 
 Apply the same lock semantics in NEO-E1 and NEO-DE. Maintain two independent firmware-local Boolean states for Caps Lock and Mod4 Lock. Both are volatile. Start with both off after power-on or firmware reset, preserve them during ordinary operation and never store them in EEPROM.
 
-**Caps Lock.** Hold both physical Shift keys together to toggle Caps Lock. Invert case selection only for eligible alphabetic assignments on layers 1 and 2. Preserve logical layer selection. Leave digits, punctuation, dead keys and all higher-layer assignments, including Greek letters, unchanged.
+**Caps Lock.** Only holding both physical Shift keys together toggles Caps Lock. Invert case selection only for eligible alphabetic assignments on layers 1 and 2. Preserve logical layer selection. Leave digits, punctuation, dead keys and all higher-layer assignments, including Greek letters, unchanged.
 
 Host Caps Lock must remain disabled during NEO-E1 operation. The Neo gesture sends no host Caps Lock keystroke. If host Caps Lock is enabled externally, the firmware shall neither change it automatically nor compensate for it.
 
-**Mod4 Lock.** Compute effective Mod4 as momentary Mod4 XOR Mod4 Lock. Holding either Mod4 key temporarily inverts the locked selection. Both of the following gestures toggle the same lock.
+**Mod4 Lock.** Compute effective Mod4 as momentary Mod4 XOR Mod4 Lock. Holding either Mod4 key temporarily inverts the locked selection. Only holding both physical Mod4 keys together toggles Mod4 Lock.
 
-- Hold both physical Mod4 keys together.
-- Press Tab while holding Shift and Mod3. Preserve this action on logical layer 5 and in the triple-modifier state so the same gesture can also unlock Mod4. Consume the locking Tab press and its release without sending Tab to the host.
+The physical Tab key sends Tab on layer 1 and Shift+Tab on layer 2 in NEO-E1. Leave it disabled on every other layer, including layer 5 and the triple-modifier state. Apply the same rule when integrating NEO-DE typing. Until then, keep physical Tab disabled throughout the interim NEO-DE group.
 
 **Physical locking chords.** Toggle the corresponding lock immediately when the second physical Shift or Mod4 key becomes held. Toggle once per chord activation. Releasing either member breaks the chord. Only re-establishing the chord can trigger it again. Derive momentary behaviour from the physical keys that remain held.
 
@@ -390,6 +389,8 @@ All nine assignments follow the KISS principle in Section 6.1 by using fixed two
 
 Neo2 defines the two-sided lock gestures but leaves intermediate key states unspecified. XKB assigns different roles to the first and second keys and uses asymmetric activation and release timing. As an intentional KISS deviation from XKB, Section 5.4 uses the same immediate toggle rule for locking and unlocking. This avoids tracking which side was pressed first.
 
+Omit the alternative Neo2 Shift+Mod3+Tab lock gesture, including both XKB `ISO_Level5_Lock` assignments. Each lock now has one symmetric physical chord. The alternative Tab assignments on Neo `8` and `ö` in Section 6 remain unchanged.
+
 ### 8.4 Main keyboard numeric input and punctuation
 
 Reliable output independent of host Num Lock takes priority over exact Neo2 and XKB key identities on layer 4 and the pseudo-layer. Use the simplest native E1-compatible keycodes. Suppress logical Shift selectively to preserve the intended digits, arithmetic operators, comma and period. Retain the Neo2 keypad arithmetic operators where they already produce the intended output independently of Num Lock.
@@ -409,7 +410,7 @@ Neo2 assigns extended symbols and keypad functions to layer 5. Section 7.2 inste
 
 ### 8.7 Compose
 
-Omit general-purpose Neo2 Compose. Leave Mod3+Tab (layer 3) intentionally unassigned. Native E1 offers no equivalent general Compose mechanism, and emulating it would require additional composition logic. Preserve the native E1 dead keys in Section 6 and the independent Shift+Mod3+Tab Mod4 Lock gesture in Section 5.4.
+Omit general-purpose Neo2 Compose. Leave Mod3+Tab (layer 3) intentionally unassigned. Native E1 offers no equivalent general Compose mechanism, and emulating it would require additional composition logic. Preserve the native E1 dead keys in Section 6.
 
 ### 8.8 Keyboard mouse control
 

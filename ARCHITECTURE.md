@@ -65,7 +65,7 @@ Both operating modes have eight contiguous layers in identical relative order. U
 | 14 | `E1_PSEUDO` | NEO-E1 pseudo-layer |
 | 15 | `E1_TRIPLE` | NEO-E1 triple-modifier state |
 
-Later integration of the existing NEO-DE implementation must respect this allocation. Extend its layer 5 for the approved manufacturer functions and shared Tab lock gesture and leave layer 6 reserved. Any necessary deviation requires separate user approval.
+Later integration of the existing NEO-DE implementation must respect this allocation. Extend its layer 5 for the approved manufacturer functions and leave layer 6 reserved. Any necessary deviation requires separate user approval.
 
 ## 3. Operating-mode selection
 
@@ -122,7 +122,7 @@ Assign six distinct keymap-local custom keycodes explicitly at the same six phys
 
 Compare the previous and updated physical masks on each event. Toggle the corresponding lock immediately on the transition from an incomplete to a complete Shift or Mod4 pair. A complete pair cannot toggle again until broken and re-established. No persistent chord latches are needed. Derive momentary behaviour from the remaining held positions.
 
-Use a dedicated consumed custom keycode for the Tab lock action on layer 5 and in the triple-modifier state. Toggle the same Mod4 Lock on press and consume the release even when the overlay changes.
+Only the physical pairs toggle the locks. Use `KC_NO` for physical Tab outside typing layers 1 and 2 and throughout interim NEO-DE. Route these blanks like any other disabled position. See [the intentional Neo2 deviation](NEO-E1.md#83-approved-locking-chord-simplification).
 
 ### 4.3 Active layer invariant
 
@@ -258,7 +258,7 @@ Release applicable recognition identities on cancellation and clean up on physic
 - **8.6.1b.** The temporary sixteen-layer `layer_probe` build compiled and linked. Active and default states were both 16 bits. Matrix assignments occupied 4,032 bytes and encoder assignments 64 bytes, totalling 4,096 bytes. Translation occupied 10 bytes of code and required no extra persistent storage.
 - The linked ELF showed a strong module callback and disassembly confirmed translation before manufacturer notification. DIP-switch diagnostics, RAW HID and dynamic debounce remained structurally intact. Neither probe changed shared or board-specific manufacturer source.
 - Deterministic host tests verified translation and idempotence for all 65,536 masks. All 512 combinations of stored default byte and switch position passed, including independent active-layer 2 selection, diagnostic reporting and simulated default-layer restoration.
-- **8.6.3.** Reference analysis found 260 printable main-keyboard assignments covering 222 unique characters. Of these assignments, 160 are direct and 100 use two strokes. None requires more. All 18 interactive activations are structurally available. Raw descriptors occupy about 400 bytes. The 448 user values accommodate an estimated minimum of 107 identifiers (100 sequences, six modifiers and the Tab lock).
+- **8.6.3.** Reference analysis found 260 printable main-keyboard assignments covering 222 unique characters. Of these assignments, 160 are direct and 100 use two strokes. None requires more. All 18 interactive activations are structurally available. Raw descriptors occupy about 400 bytes. The current keymap uses 110 consecutive identifiers for six modifiers, 100 sequences and four maintenance actions. Five private recognizer identities occupy the top of the 448-value user range.
 - Isolated host tests demonstrated premature loss of shared weak modifiers and release of an already held identical HID key by a generated stroke. These failures motivate the limited ownership in Section 5.3.
 - **8.6.4.** Isolated ARM and host probes verified post-commit DIP reconciliation, diagnostic ordering, neutral wireless activity handling and keymap-local Caps indicator suppression.
 - **8.6.4a.** The combined sixteen-layer non-VIA ARM probe verified wireless LED relocation through keymap configuration alone. Preprocessing and ELF inspection confirmed the relocated renderer targets and independent battery indications. The conditional placement is technically resolved. Visual behaviour still needs hardware testing.

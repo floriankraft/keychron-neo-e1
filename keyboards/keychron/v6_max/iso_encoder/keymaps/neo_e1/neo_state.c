@@ -57,22 +57,18 @@ static bool chord_completed(uint8_t previous, uint8_t pair) {
 }
 
 bool neo_handle_state_key(uint16_t keycode, bool pressed) {
-    if (keycode == NEO_TAB_LOCK) {
-        if (pressed) {
-            neo.mod4_lock = !neo.mod4_lock;
-        }
-    } else if (keycode >= NEO_LSFT && keycode <= NEO_RM4) {
-        uint8_t previous = neo.physical_modifiers;
-        uint8_t bit      = MODIFIER_BIT(keycode);
-        neo.physical_modifiers = pressed ? previous | bit : previous & ~bit;
-        if (chord_completed(previous, SHIFT_PAIR)) {
-            neo.caps_lock = !neo.caps_lock;
-        }
-        if (chord_completed(previous, MOD4_PAIR)) {
-            neo.mod4_lock = !neo.mod4_lock;
-        }
-    } else {
+    if (keycode < NEO_LSFT || keycode > NEO_RM4) {
         return false;
+    }
+
+    uint8_t previous = neo.physical_modifiers;
+    uint8_t bit      = MODIFIER_BIT(keycode);
+    neo.physical_modifiers = pressed ? previous | bit : previous & ~bit;
+    if (chord_completed(previous, SHIFT_PAIR)) {
+        neo.caps_lock = !neo.caps_lock;
+    }
+    if (chord_completed(previous, MOD4_PAIR)) {
+        neo.mod4_lock = !neo.mod4_lock;
     }
 
     neo_apply_overlay();

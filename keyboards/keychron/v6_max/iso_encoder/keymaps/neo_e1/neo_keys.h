@@ -158,7 +158,6 @@ enum neo_keycode {
     NEO_RM3,
     NEO_LM4,
     NEO_RM4,
-    NEO_TAB_LOCK,
 
 #define E1_ID(id, first, second) id,
     E1_SEQUENCES(E1_ID)
